@@ -132,6 +132,10 @@ function CopyPageInner() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-3xl font-black text-white">Copy Trading</h1>
+      <p className="mt-2 text-sm">
+        <Link href="/dashboard" className="font-bold text-emerald-400 hover:underline">View live dashboard →</Link>
+        <span className="text-zinc-500"> — track every leader&apos;s results in real time.</span>
+      </p>
       <p className="mt-1 max-w-3xl text-zinc-400">
         Follow a paper strategy and copy its signals into your paper portfolio. These leaders are{" "}
         <b className="text-white">simulated paper strategies, not real people</b> — their performance is derived from

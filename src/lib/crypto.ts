@@ -338,6 +338,16 @@ export function killSwitch(ticker: Ticker, coin: Coin, atrPct: number): KillChec
 
 export const PAPER_KEY = "trademate-paper-v1";
 export const COPY_KEY = "trademate-copy-v1";
+/** Cross-page paper order prefill (Dashboard "Paper trade this" → /paper).
+ *  Written by the dashboard, read once by /paper on mount, then cleared. */
+export const PAPER_PREFILL_KEY = "trademate-paper-prefill-v1";
+export type PaperPrefill = {
+  symbol: string;
+  direction: "Long" | "Short";
+  amountUsd: number;
+  stop: number;
+  target: number;
+};
 export const STARTING_CASH = 10_000;
 export const PAPER_FEE_PCT = 0.001; // 0.1%
 

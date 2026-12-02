@@ -8,7 +8,7 @@ import SignInModal from "@/components/SignInModal";
  * Get Access button — the single entry point for TradeMate.
  *
  * Real Supabase Auth now: clicking opens the sign-in box (sign-in or create
- * account). After sign-in the user is taken into the app (Analyser) and the
+ * account). After sign-in the user is taken into the app (Dashboard) and the
  * button reads "You're in ✓". The session is a real Supabase session,
  * followed live via useSession — no dummy session any more.
  */
@@ -21,7 +21,7 @@ export default function GetAccessButton({ variant }: { variant: "nav" | "hero" |
   const handleClick = () => {
     if (session) {
       // Already signed in: go into the app.
-      router.push("/analyser");
+      router.push("/dashboard");
       return;
     }
     setModalOpen(true);
@@ -29,7 +29,7 @@ export default function GetAccessButton({ variant }: { variant: "nav" | "hero" |
 
   const handleSignedIn = () => {
     // After signing in from the landing page, take the user into the app.
-    if (pathname === "/") router.push("/analyser");
+    if (pathname === "/") router.push("/dashboard");
   };
 
   const label = session ? "You're in ✓" : "Get Access";
@@ -60,7 +60,7 @@ export default function GetAccessButton({ variant }: { variant: "nav" | "hero" |
           onClick={handleClick}
           className="text-sm font-semibold text-emerald-400 hover:text-emerald-300"
         >
-          {session ? "You're in ✓ — open the Analyser →" : "Get access to open →"}
+          {session ? "You're in ✓ — open the Dashboard →" : "Get access to open →"}
         </button>
       )}
 

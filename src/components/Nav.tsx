@@ -7,6 +7,7 @@ import GetAccessButton from "@/components/GetAccessButton";
 import SignInModal from "@/components/SignInModal";
 
 const LINKS = [
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/analyser", label: "Analyser" },
   { href: "/signals", label: "Signals" },
   { href: "/winners", label: "Winners" },

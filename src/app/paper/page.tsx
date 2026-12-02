@@ -9,6 +9,7 @@ import {
   COPY_KEY,
   PAPER_FEE_PCT,
   PAPER_KEY,
+  PAPER_PREFILL_KEY,
   STARTING_CASH,
   emptyPaper,
   fetchKlines,
@@ -23,6 +24,7 @@ import {
   unrealisedPnl,
   type CopyFollow,
   type PaperFuturesPosition,
+  type PaperPrefill,
   type PaperState,
 } from "@/lib/crypto";
 import {
@@ -164,6 +166,34 @@ function PaperPageInner() {
       setFollows([]);
     }
     setWatchlist(loadWatchlist());
+    // One-time prefill from the Dashboard "Paper trade this" button: apply
+    // it to the order form, then clear it so a reload doesn't re-apply it.
+    try {
+      const raw = localStorage.getItem(PAPER_PREFILL_KEY);
+      if (raw) {
+        const p = JSON.parse(raw) as PaperPrefill;
+        localStorage.removeItem(PAPER_PREFILL_KEY);
+        if (p.symbol) setSelSymbol(p.symbol);
+        if (p.direction === "Long") {
+          setMode("spot");
+          setSpotSide("BUY");
+        } else if (p.direction === "Short") {
+          setMode("futures");
+          setFutSide("SHORT");
+          setLev(1);
+        }
+        setAmtMode("usd");
+        if (p.amountUsd > 0) setAmount(String(Math.round(p.amountUsd)));
+        if (p.stop > 0) setStopIn(String(p.stop));
+        if (p.target > 0) setTargetIn(String(p.target));
+        setMsg(
+          `Pre-filled from the Dashboard top pick — ${p.direction === "Short" ? "1x paper futures short" : "spot buy"}, size ${fmtUsd(p.amountUsd)} (1% risk). Check the numbers, then confirm.`,
+        );
+        setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+      }
+    } catch {
+      // ignore a bad prefill — the form stays as it was
+    }
     setLoaded(true);
   }, []);
 
@@ -529,6 +559,10 @@ function PaperPageInner() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-3xl font-black text-white">Paper Trading</h1>
+      <p className="mt-2 text-sm">
+        <Link href="/dashboard" className="font-bold text-emerald-400 hover:underline">View live dashboard →</Link>
+        <span className="text-zinc-500"> — track your portfolio, leaders and every strategy in real time.</span>
+      </p>
       <p className="mt-1 text-zinc-400">
         Virtual $10,000 USDT, real live prices. Spot and paper futures, with stops, targets and live P&L. No real
         money, no live trading. Prove a strategy for 30+ days before risking a dollar. Paper fee: 0.1% per trade.
@@ -1039,9 +1073,10 @@ function PaperPageInner() {
           </button>
         </div>
         <p className="mt-1 text-sm text-zinc-400">
-          Top ideas right now, from the analyser score and Signals (4H). One click pre-fills the order form — you
-          still check the numbers and confirm. Long ideas pre-fill a spot buy; Short ideas pre-fill a 1x paper
-          futures short (spot can&apos;t short).
+          Top ideas right now, from the analyser score and Signals (4H). Paper only, untested, not financial
+          advice. A top pick is the strongest signal right now, not a guarantee. One click pre-fills the order
+          form — you still check the numbers and confirm. Long ideas pre-fill a spot buy; Short ideas pre-fill
+          a 1x paper futures short (spot can&apos;t short).
         </p>
         <p className="mt-2 text-xs font-bold text-amber-300">
           PAPER ONLY · UNTESTED · Not financial advice — never a guarantee. These ideas have not been backtested.
