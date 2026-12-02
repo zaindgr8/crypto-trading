@@ -1,5 +1,6 @@
 "use client";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import RequireAuth from "@/components/RequireAuth";
 import Link from "next/link";
 import RiskCalculator from "@/components/RiskCalculator";
 import ScoreGauge from "@/components/ScoreGauge";
@@ -638,10 +639,18 @@ function SignalsInner() {
   );
 }
 
-export default function SignalsPage() {
+function SignalsPageInner() {
   return (
     <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-8 text-zinc-400">Loading signals…</p>}>
       <SignalsInner />
     </Suspense>
+  );
+}
+
+export default function SignalsPage() {
+  return (
+    <RequireAuth>
+      <SignalsPageInner />
+    </RequireAuth>
   );
 }

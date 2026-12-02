@@ -1,4 +1,6 @@
+"use client";
 import Link from "next/link";
+import RequireAuth from "@/components/RequireAuth";
 
 function Section({
   n,
@@ -32,7 +34,7 @@ function Rule({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function LearnPage() {
+function LearnPageInner() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-3xl font-black text-white">Learn</h1>
@@ -238,5 +240,13 @@ export default function LearnPage() {
       </section>
       <div className="h-8" />
     </div>
+  );
+}
+
+export default function LearnPage() {
+  return (
+    <RequireAuth>
+      <LearnPageInner />
+    </RequireAuth>
   );
 }

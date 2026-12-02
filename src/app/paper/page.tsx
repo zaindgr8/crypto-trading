@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import RequireAuth from "@/components/RequireAuth";
 import Link from "next/link";
 import { useLiveTickers } from "@/lib/live";
 import {
@@ -26,7 +27,7 @@ function loadPaper(): PaperState {
   return emptyPaper();
 }
 
-export default function PaperPage() {
+function PaperPageInner() {
   const [state, setState] = useState<PaperState>(emptyPaper);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
@@ -322,5 +323,13 @@ export default function PaperPage() {
       </div>
       <div className="h-8" />
     </div>
+  );
+}
+
+export default function PaperPage() {
+  return (
+    <RequireAuth>
+      <PaperPageInner />
+    </RequireAuth>
   );
 }

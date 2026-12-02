@@ -1,4 +1,6 @@
+"use client";
 import Link from "next/link";
+import RequireAuth from "@/components/RequireAuth";
 
 const STRATEGIES = [
   {
@@ -321,7 +323,7 @@ function StrategyCard({ s }: { s: (typeof STRATEGIES)[number] | (typeof MORE_STR
   );
 }
 
-export default function StrategiesPage() {
+function StrategiesPageInner() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-3xl font-black text-white">Strategies</h1>
@@ -421,5 +423,13 @@ export default function StrategiesPage() {
       </section>
       <div className="h-8" />
     </div>
+  );
+}
+
+export default function StrategiesPage() {
+  return (
+    <RequireAuth>
+      <StrategiesPageInner />
+    </RequireAuth>
   );
 }

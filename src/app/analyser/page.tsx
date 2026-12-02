@@ -1,5 +1,6 @@
 "use client";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import RequireAuth from "@/components/RequireAuth";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
@@ -310,10 +311,18 @@ function AnalyserInner() {
   );
 }
 
-export default function AnalyserPage() {
+function AnalyserPageInner() {
   return (
     <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-8 text-zinc-400">Loading analyser…</p>}>
       <AnalyserInner />
     </Suspense>
+  );
+}
+
+export default function AnalyserPage() {
+  return (
+    <RequireAuth>
+      <AnalyserPageInner />
+    </RequireAuth>
   );
 }

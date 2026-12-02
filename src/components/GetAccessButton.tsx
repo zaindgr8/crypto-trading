@@ -1,54 +1,58 @@
 "use client";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ACCESS_NOTE,
-  ACCESS_STORAGE_KEY,
-  LOGIN_REQUIRED,
-  OPEN_ACCESS_MESSAGE,
+  AUTH_CHANGED_EVENT,
+  DUMMY_AUTH,
+  readSession,
+  type Session,
 } from "@/lib/access";
+import SignInModal from "@/components/SignInModal";
 
 /**
- * Get Access button — the single entry point for TradeMate access.
+ * Get Access button — the single entry point for TradeMate.
  *
- * Today (LOGIN_REQUIRED = false): no login, no paywall, no form. Clicking
- * grants open access immediately, shows a confirmation modal, and offers the
- * Analyser. The grant is remembered in localStorage so the button shows
- * "You're in" on later visits.
+ * DUMMY_AUTH = true: clicking opens the dummy sign-in box. ANY details work
+ * (name, email, password — non-empty only). No backend, nothing sent anywhere.
+ * After sign-in the user is taken into the app (Analyser) and the button reads
+ * "You're in ✓". The session is remembered in localStorage.
  *
- * When LOGIN_REQUIRED is flipped to true: clicking routes to /login instead.
- * No fake login form exists today — that page is built when the gate flips.
+ * When DUMMY_AUTH is replaced by real auth later, this button opens the real
+ * sign-in instead — the gating around it does not change.
  */
-export default function GetAccessButton({ variant }: { variant: "nav" | "hero" }) {
+export default function GetAccessButton({ variant }: { variant: "nav" | "hero" | "text" }) {
   const router = useRouter();
-  const [granted, setGranted] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
+  const pathname = usePathname();
+  const [session, setSession] = useState<Session | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem(ACCESS_STORAGE_KEY) === "open") setGranted(true);
-    } catch {
-      /* storage unavailable — access still works, just not remembered */
-    }
+    const refresh = () => setSession(readSession());
+    refresh();
+    window.addEventListener(AUTH_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, refresh);
   }, []);
 
   const handleClick = () => {
-    if (LOGIN_REQUIRED) {
-      // Gate is on: sign-in is required to get access (login page ships then).
-      router.push("/login");
+    if (session) {
+      // Already signed in: go into the app.
+      router.push("/analyser");
       return;
     }
-    try {
-      localStorage.setItem(ACCESS_STORAGE_KEY, "open");
-    } catch {
-      /* ignore */
+    if (DUMMY_AUTH) {
+      setModalOpen(true);
+      return;
     }
-    setGranted(true);
-    setShowConfirm(true);
+    router.push("/login");
   };
 
-  const label = granted ? "You're in ✓" : "Get Access";
+  const handleSignedIn = () => {
+    // After signing in from the landing page, take the user into the app.
+    if (pathname === "/") router.push("/analyser");
+  };
+
+  const label = session ? "You're in ✓" : "Get Access";
 
   return (
     <>
@@ -61,7 +65,7 @@ export default function GetAccessButton({ variant }: { variant: "nav" | "hero" }
         >
           {label}
         </button>
-      ) : (
+      ) : variant === "hero" ? (
         <button
           type="button"
           onClick={handleClick}
@@ -70,48 +74,21 @@ export default function GetAccessButton({ variant }: { variant: "nav" | "hero" }
         >
           {label} →
         </button>
+      ) : (
+        <button
+          type="button"
+          onClick={handleClick}
+          className="text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+        >
+          {session ? "You're in ✓ — open the Analyser →" : "Get access to open →"}
+        </button>
       )}
 
-      {showConfirm && !LOGIN_REQUIRED && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Access granted"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-          onClick={() => setShowConfirm(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-emerald-500/40 bg-zinc-900 p-6 shadow-2xl shadow-black/60"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <p className="inline-block rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-              Access granted — free &amp; open
-            </p>
-            <h2 className="mt-3 text-2xl font-black text-white">You&rsquo;re in.</h2>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-300">{OPEN_ACCESS_MESSAGE}</p>
-            <p className="mt-2 text-xs text-zinc-500">
-              No account, no payment — every tool is open to you right now: Analyser, Signals,
-              Paper Trading, Copy Trading, Strategies and Learn.
-            </p>
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-              <Link
-                href="/analyser"
-                className="flex-1 rounded-xl bg-emerald-500 px-4 py-2.5 text-center text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/30 transition-all hover:bg-emerald-400"
-              >
-                Go to the Analyser →
-              </Link>
-              <button
-                type="button"
-                onClick={() => setShowConfirm(false)}
-                className="flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-zinc-800"
-              >
-                Stay here
-              </button>
-            </div>
-            <p className="mt-4 text-center text-xs text-zinc-500">{ACCESS_NOTE}</p>
-          </div>
-        </div>
-      )}
+      <SignInModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSignedIn={handleSignedIn}
+      />
     </>
   );
 }

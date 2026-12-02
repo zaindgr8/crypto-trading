@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import RequireAuth from "@/components/RequireAuth";
 import Link from "next/link";
 import { useLiveTickers } from "@/lib/live";
 import { fetchKlines, fetchTicker, scoreCoin } from "@/lib/crypto";
@@ -15,7 +16,7 @@ import {
   type PaperState,
 } from "@/lib/crypto";
 
-export default function CopyPage() {
+function CopyPageInner() {
   const [follows, setFollows] = useState<CopyFollow[]>([]);
   const [allocs, setAllocs] = useState<Record<string, string>>({ "trend-whale": "1000", "smc-sniper": "500", "grid-funding": "1000" });
   const [msg, setMsg] = useState("");
@@ -236,5 +237,13 @@ export default function CopyPage() {
       </div>
       <div className="h-8" />
     </div>
+  );
+}
+
+export default function CopyPage() {
+  return (
+    <RequireAuth>
+      <CopyPageInner />
+    </RequireAuth>
   );
 }

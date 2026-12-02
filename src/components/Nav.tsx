@@ -1,7 +1,15 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  AUTH_CHANGED_EVENT,
+  clearSession,
+  readSession,
+  type Session,
+} from "@/lib/access";
 import GetAccessButton from "@/components/GetAccessButton";
+import SignInModal from "@/components/SignInModal";
 
 const LINKS = [
   { href: "/analyser", label: "Analyser" },
@@ -14,6 +22,32 @@ const LINKS = [
 
 export default function Nav() {
   const path = usePathname();
+  const router = useRouter();
+  const [session, setSession] = useState<Session | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    const refresh = () => setSession(readSession());
+    refresh();
+    window.addEventListener(AUTH_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, refresh);
+  }, []);
+
+  // Tool links sit behind the dummy sign-in: an unsigned click opens the
+  // sign-in box instead of navigating. Signed-in clicks navigate as normal.
+  const handleToolClick = (e: React.MouseEvent) => {
+    if (!session) {
+      e.preventDefault();
+      setModalOpen(true);
+    }
+  };
+
+  const signOut = () => {
+    clearSession();
+    setSession(null);
+    router.push("/");
+  };
+
   return (
     <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/85 shadow-lg shadow-black/30 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
@@ -29,6 +63,7 @@ export default function Nav() {
             <Link
               key={l.href}
               href={l.href}
+              onClick={handleToolClick}
               aria-current={path === l.href ? "page" : undefined}
               className={`rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
                 path === l.href
@@ -40,9 +75,25 @@ export default function Nav() {
             </Link>
           ))}
         </nav>
-        <GetAccessButton variant="nav" />
+        {session ? (
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="hidden max-w-28 truncate text-sm font-semibold text-emerald-300 sm:inline" title={session.email}>
+              Hi, {session.name.split(" ")[0]}
+            </span>
+            <button
+              type="button"
+              onClick={signOut}
+              className="shrink-0 rounded-full border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-bold text-white transition-all hover:bg-zinc-800"
+            >
+              Sign out
+            </button>
+          </div>
+        ) : (
+          <GetAccessButton variant="nav" />
+        )}
       </div>
       <div className="h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
+      <SignInModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </header>
   );
 }
