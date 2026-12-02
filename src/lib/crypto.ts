@@ -13,11 +13,13 @@ export const COINS: Coin[] = [
   { symbol: "BTCUSDT", base: "BTC", name: "Bitcoin", coingeckoId: "bitcoin", minQuoteVolume: 5_000_000_000 },
   { symbol: "ETHUSDT", base: "ETH", name: "Ethereum", coingeckoId: "ethereum", minQuoteVolume: 2_000_000_000 },
   { symbol: "SOLUSDT", base: "SOL", name: "Solana", coingeckoId: "solana", minQuoteVolume: 500_000_000 },
-  { symbol: "BNBUSDT", base: "BNB", name: "BNB", coingeckoId: "binancecoin", minQuoteVolume: 200_000_000 },
   { symbol: "XRPUSDT", base: "XRP", name: "XRP", coingeckoId: "ripple", minQuoteVolume: 300_000_000 },
   { symbol: "DOGEUSDT", base: "DOGE", name: "Dogecoin", coingeckoId: "dogecoin", minQuoteVolume: 200_000_000 },
   { symbol: "ADAUSDT", base: "ADA", name: "Cardano", coingeckoId: "cardano", minQuoteVolume: 100_000_000 },
   { symbol: "LINKUSDT", base: "LINK", name: "Chainlink", coingeckoId: "chainlink", minQuoteVolume: 100_000_000 },
+  { symbol: "AVAXUSDT", base: "AVAX", name: "Avalanche", coingeckoId: "avalanche-2", minQuoteVolume: 100_000_000 },
+  { symbol: "DOTUSDT", base: "DOT", name: "Polkadot", coingeckoId: "polkadot", minQuoteVolume: 50_000_000 },
+  { symbol: "NEARUSDT", base: "NEAR", name: "NEAR Protocol", coingeckoId: "near", minQuoteVolume: 50_000_000 },
 ];
 
 export type Kline = {

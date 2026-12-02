@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const LINKS = [
   { href: "/analyser", label: "Analyser" },
+  { href: "/signals", label: "Signals" },
   { href: "/paper", label: "Paper Trading" },
   { href: "/copy", label: "Copy Trading" },
   { href: "/strategies", label: "Strategies" },
