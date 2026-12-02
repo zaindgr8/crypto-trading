@@ -2,7 +2,7 @@
 
 // Tiny live sparkline from the last N closes. No chart library needed.
 export default function Sparkline({ closes, height = 48 }: { closes: number[]; height?: number }) {
-  if (closes.length < 2) return <p className="text-xs text-zinc-500">Not enough data for a sparkline yet.</p>;
+  if (closes.length < 2) return <p className="text-xs text-ink3">Not enough data for a sparkline yet.</p>;
   const min = Math.min(...closes);
   const max = Math.max(...closes);
   const span = max - min || 1;
@@ -12,7 +12,7 @@ export default function Sparkline({ closes, height = 48 }: { closes: number[]; h
     .join(" ");
   return (
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full" style={{ height }} aria-label="Live price sparkline">
-      <polyline points={points} fill="none" stroke={up ? "#34d399" : "#f87171"} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      <polyline points={points} fill="none" stroke={up ? "#4cc38a" : "#e5484d"} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import RequireAuth from "@/components/RequireAuth";
 import Link from "next/link";
+import { IconAlert, IconCheck, IconInfo } from "@/components/icons";
 import { useLiveTickers } from "@/lib/live";
 import { fetchKlines, fetchTicker, scoreCoin } from "@/lib/crypto";
 import {
@@ -130,81 +131,81 @@ function CopyPageInner() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-3xl font-black text-white">Copy Trading</h1>
+    <div className="container-app py-8">
+      <h1 className="page-title">Copy Trading</h1>
       <p className="mt-2 text-sm">
-        <Link href="/dashboard" className="font-bold text-emerald-400 hover:underline">View live dashboard →</Link>
-        <span className="text-zinc-500"> — track every leader&apos;s results in real time.</span>
+        <Link href="/dashboard" className="font-medium text-accent-ink hover:underline">View live dashboard →</Link>
+        <span className="text-ink3"> — track every leader&apos;s results in real time.</span>
       </p>
-      <p className="mt-1 max-w-3xl text-zinc-400">
+      <p className="mt-1 max-w-3xl text-ink2">
         Follow a paper strategy and copy its signals into your paper portfolio. These leaders are{" "}
-        <b className="text-white">simulated paper strategies, not real people</b> — their performance is derived from
+        <strong className="font-medium text-ink">simulated paper strategies, not real people</strong> — their performance is derived from
         the same live-signal rules in the Analyser, not from real trader history. We do not invent real traders or
         real returns.
       </p>
-      <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
-        ⚠ Copy trading copies risk too. A leader can lose money in paper, and it can lose money live. Past paper
-        performance is not a guarantee of future results. Start with a small virtual allocation.
+      <p className="honesty mt-3 flex items-start gap-2">
+        <IconAlert className="mt-0.5 shrink-0 text-warn" />
+        <span>Copy trading copies risk too. A leader can lose money in paper, and it can lose money live. Past paper
+        performance is not a guarantee of future results. Start with a small virtual allocation.</span>
       </p>
-      <p className="mt-3 text-xs">
-        <span className={`rounded-full px-2.5 py-1 font-bold ${liveStatus === "LIVE" ? "bg-emerald-500/15 text-emerald-300" : liveStatus === "RECONNECTING" ? "bg-amber-500/15 text-amber-300" : "bg-red-500/15 text-red-300"}`}>
-          {liveStatus === "LIVE" ? "● LIVE — prices streaming" : liveStatus === "RECONNECTING" ? "◐ RECONNECTING — polling every 8s" : "○ OFFLINE"}
-        </span>
-        {signalAt && <span className="ml-2 text-zinc-500">Signals re-evaluated {signalAt.toLocaleTimeString()} · every 30s</span>}
+      <p className="live-line mt-3">
+        <span className={liveStatus === "LIVE" ? "live-dot" : liveStatus === "RECONNECTING" ? "live-dot-warn" : "live-dot-down"} />
+        {liveStatus === "LIVE" ? "Live — prices streaming" : liveStatus === "RECONNECTING" ? "Reconnecting — polling every 8s" : "Offline"}
+        {signalAt && <span className="meta ml-2">Signals re-evaluated {signalAt.toLocaleTimeString()} · every 30s</span>}
       </p>
-      {msg && <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{msg}</p>}
+      {msg && (<div className="card-compact mt-4 flex items-start gap-2 text-sm text-ink2"><IconInfo className="mt-0.5" /><p>{msg}</p></div>)}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         {LEADERS.map((l) => {
           const following = isFollowing(l.id);
           const follow = follows.find((f) => f.leaderId === l.id);
           return (
-            <div key={l.id} className="flex flex-col rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30 transition-all hover:-translate-y-0.5 hover:border-emerald-500/40">
+            <div key={l.id} className="card flex flex-col">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-bold text-white">{l.name}</h2>
-                  <p className="text-sm text-emerald-300">{l.strategy}</p>
+                  <h2 className="text-lg font-medium text-ink">{l.name}</h2>
+                  <p className="text-sm text-accent-ink">{l.strategy}</p>
                 </div>
-                <span className="rounded-full bg-zinc-800 px-2 py-1 text-[11px] font-bold text-zinc-300">SIMULATED · PAPER</span>
+                <span className="meta">Simulated · paper</span>
               </div>
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-zinc-400">{l.description}</p>
+              <p className="mt-3 flex-1 text-sm leading-relaxed text-ink2">{l.description}</p>
               <dl className="mt-4 space-y-1.5 text-sm">
-                <div className="flex justify-between"><dt className="text-zinc-500">Timeframe</dt><dd className="font-semibold text-zinc-200">{l.timeframe}</dd></div>
-                <div className="flex justify-between"><dt className="text-zinc-500">Coins</dt><dd className="font-semibold text-zinc-200">{l.coins}</dd></div>
-                <div className="flex justify-between"><dt className="text-zinc-500">Risk</dt><dd className="font-semibold text-zinc-200">{l.risk}</dd></div>
-                <div className="flex justify-between"><dt className="text-zinc-500">Target R:R</dt><dd className="font-semibold text-zinc-200">{l.targetRR}</dd></div>
-                <div className="flex justify-between"><dt className="text-zinc-500">Win rate</dt><dd className="font-semibold text-zinc-200">{l.winRateSim}</dd></div>
-                <div className="flex justify-between"><dt className="text-zinc-500">Monthly</dt><dd className="font-semibold text-zinc-200">{l.monthlySim}</dd></div>
+                <div className="flex justify-between"><dt className="text-ink3">Timeframe</dt><dd className="figure">{l.timeframe}</dd></div>
+                <div className="flex justify-between"><dt className="text-ink3">Coins</dt><dd className="figure">{l.coins}</dd></div>
+                <div className="flex justify-between"><dt className="text-ink3">Risk</dt><dd className="figure">{l.risk}</dd></div>
+                <div className="flex justify-between"><dt className="text-ink3">Target R:R</dt><dd className="figure">{l.targetRR}</dd></div>
+                <div className="flex justify-between"><dt className="text-ink3">Win rate</dt><dd className="figure">{l.winRateSim}</dd></div>
+                <div className="flex justify-between"><dt className="text-ink3">Monthly</dt><dd className="figure">{l.monthlySim}</dd></div>
               </dl>
               {signals[l.id] && (
-                <p className="mt-3 rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-sm">
-                  <span className={`font-bold ${signals[l.id].signal === "LONG" ? "text-emerald-400" : signals[l.id].signal === "RANGE" ? "text-amber-300" : "text-zinc-300"}`}>
+                <p className="mt-3 rounded-xl border border-line bg-deep p-3 text-sm">
+                  <span className={`font-mono font-medium tabular-nums ${signals[l.id].signal === "LONG" ? "text-up" : signals[l.id].signal === "RANGE" ? "text-warn" : "text-ink2"}`}>
                     Live signal: {signals[l.id].signal}
                   </span>
-                  <span className="text-zinc-400"> — {signals[l.id].reason}</span>
+                  <span className="text-ink2"> — {signals[l.id].reason}</span>
                 </p>
               )}
-              <p className="mt-3 rounded-lg bg-zinc-950 p-3 text-xs leading-relaxed text-zinc-500">
-                <b className="text-zinc-300">Rule:</b> {l.rule}
+              <p className="mt-3 rounded-lg border border-line bg-deep p-3 text-xs leading-relaxed text-ink3">
+                <span className="font-medium text-ink2">Rule:</span> {l.rule}
               </p>
 
               {following && follow ? (
                 <div className="mt-4">
-                  <p className="text-sm font-semibold text-emerald-300">✓ Following — {fmtUsd(follow.allocation)} virtual allocated</p>
+                  <p className="flex items-center gap-2 text-sm font-medium text-up"><IconCheck /> Following — <span className="figure">{fmtUsd(follow.allocation)}</span> virtual allocated</p>
                   <div className="mt-3 flex gap-2">
                     <button
                       onClick={() => copySignal(l.id, l.id === "grid-funding" ? "ETHUSDT" : "BTCUSDT")}
-                      className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-95"
+                      className="btn-primary flex-1"
                     >
                       Copy latest signal ({l.id === "grid-funding" ? "ETH" : "BTC"})
                     </button>
-                    <button onClick={() => toggleFollow(l.id)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-200 hover:bg-zinc-800">
+                    <button onClick={() => toggleFollow(l.id)} className="btn-secondary">
                       Unfollow
                     </button>
                   </div>
-                  <p className="mt-2 text-xs text-zinc-500">
+                  <p className="mt-2 text-xs text-ink3">
                     Copy books a paper BUY of up to $1,000 virtual from your allocation at the live price. Check it in{" "}
-                    <Link href="/paper" className="text-emerald-400">Paper Trading →</Link>
+                    <Link href="/paper" className="text-accent-ink">Paper Trading →</Link>
                   </p>
                 </div>
               ) : (
@@ -214,9 +215,9 @@ function CopyPageInner() {
                     placeholder="Allocation USDT"
                     value={allocs[l.id] ?? ""}
                     onChange={(e) => setAllocs({ ...allocs, [l.id]: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-emerald-500 focus:outline-none"
+                    className="input font-mono tabular-nums"
                   />
-                  <button onClick={() => toggleFollow(l.id)} className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-95">
+                  <button onClick={() => toggleFollow(l.id)} className="btn-primary shrink-0">
                     Follow
                   </button>
                 </div>
@@ -226,15 +227,15 @@ function CopyPageInner() {
         })}
       </div>
 
-      <div className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-        <h2 className="font-bold text-white">How copy trading works here</h2>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-zinc-400">
+      <div className="card mt-8">
+        <h2 className="section-title">How copy trading works here</h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink2">
           <li>Pick a leader and set a virtual allocation. Nothing is deducted until you copy a signal.</li>
           <li>Press “Copy latest signal” — it books a paper trade in your portfolio, labelled with the leader as its source.</li>
           <li>That trade appears in Paper Trading → Trade history, and in the copy-trading activity box there.</li>
           <li>Unfollow anytime. You can also trade manually in Paper Trading — the two work together.</li>
         </ol>
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="meta mt-3">
           Live copy trading with real money is not in v1. When it comes, it will use your own exchange API keys, with
           limits you set, and never with withdraw permission.
         </p>

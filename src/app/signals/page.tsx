@@ -5,6 +5,7 @@ import Link from "next/link";
 import RiskCalculator from "@/components/RiskCalculator";
 import ScoreGauge from "@/components/ScoreGauge";
 import ScoreBar from "@/components/ScoreBar";
+import { IconArrowRight, IconShield, IconX } from "@/components/icons";
 import {
   COINS,
   PAPER_FEE_PCT,
@@ -47,25 +48,25 @@ function fmtP(p: number) {
   return p > 0 ? fmtUsd(p, priceDigits(p)) : "—";
 }
 
-function statusPill(status: SignalStatus) {
+function statusText(status: SignalStatus) {
   const map: Record<SignalStatus, string> = {
-    Active: "bg-emerald-500/15 text-emerald-300",
-    Watching: "bg-zinc-500/15 text-zinc-300",
-    Invalidated: "bg-amber-500/15 text-amber-300",
-    "Target hit": "bg-emerald-500/15 text-emerald-300",
-    "Stopped out": "bg-red-500/15 text-red-300",
+    Active: "text-up",
+    Watching: "text-ink2",
+    Invalidated: "text-warn",
+    "Target hit": "text-up",
+    "Stopped out": "text-down",
   };
-  return `rounded-full px-2.5 py-1 text-xs font-bold ${map[status]}`;
+  return `font-mono text-xs font-medium ${map[status]}`;
 }
 
-function directionPill(d: string) {
+function directionText(d: string) {
   const map: Record<string, string> = {
-    Long: "bg-emerald-500 text-zinc-950",
-    Short: "bg-red-500 text-white",
-    Range: "bg-amber-400 text-zinc-950",
-    Watch: "bg-zinc-700 text-zinc-200",
+    Long: "text-up",
+    Short: "text-down",
+    Range: "text-warn",
+    Watch: "text-ink2",
   };
-  return `rounded-full px-2.5 py-1 text-xs font-bold ${map[d] ?? "bg-zinc-700 text-zinc-200"}`;
+  return `font-mono text-xs font-medium ${map[d] ?? "text-ink2"}`;
 }
 
 function loadPaper(): PaperState {
@@ -257,89 +258,80 @@ function SignalsInner() {
   const activeCount = signals.filter((s) => statusFor(s).status === "Active").length;
 
   const selectCls =
-    "rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-white focus:border-emerald-500 focus:outline-none";
+    "h-11 rounded-lg border border-line bg-deep px-3 text-sm font-medium text-ink focus:border-accent focus:outline-none";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-3xl font-black text-white">Signals</h1>
-      <p className="mt-1 text-zinc-400">
+    <div className="container-app py-8">
+      <h1 className="page-title">Signals</h1>
+      <p className="mt-1 text-ink2">
         TradingView-Ideas-style trade ideas, generated from the live analyser score — every idea carries an entry zone,
         a stop, targets in R, and an invalidation level. No idea without a stop.
       </p>
 
       {/* Honesty banner */}
-      <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-200 shadow-md shadow-black/30">
-        <p className="font-bold">PAPER / EDUCATIONAL ONLY — NOT financial advice. No live trading, no leverage.</p>
+      <div className="honesty mt-4">
+        <p><strong>PAPER / EDUCATIONAL ONLY — NOT financial advice. No live trading, no leverage.</strong></p>
         <p className="mt-1">
-          All signals are <b>UNTESTED</b> — the Strategy Bible rules have not been backtested yet. Scores and levels are
+          All signals are <strong>UNTESTED</strong> — the Strategy Bible rules have not been backtested yet. Scores and levels are
           computed from live public data and change as the market changes. A signal is an idea to paper-trade and
           journal, not a recommendation to buy or sell.
         </p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
-        <span
-          className={`rounded-full px-3 py-1 font-bold ${
-            liveStatus === "LIVE"
-              ? "bg-emerald-500/15 text-emerald-300"
-              : liveStatus === "RECONNECTING"
-                ? "bg-amber-500/15 text-amber-300"
-                : "bg-red-500/15 text-red-300"
-          }`}
-        >
-          {liveStatus === "LIVE" ? "● LIVE — Binance WebSocket" : liveStatus === "RECONNECTING" ? "◐ RECONNECTING — REST polling (8s)" : "○ OFFLINE"}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <span className="live-line">
+          <span className={liveStatus === "LIVE" ? "live-dot" : liveStatus === "RECONNECTING" ? "live-dot-warn" : "live-dot-down"} />
+          {liveStatus === "LIVE" ? "Live — Binance WebSocket" : liveStatus === "RECONNECTING" ? "Reconnecting — REST polling (8s)" : "Offline"}
         </span>
-        <span className="text-zinc-500">
+        <span className="meta">
           {generatedAt ? `Signals generated ${generatedAt.toLocaleTimeString()} · status updates live from price` : "Generating…"}
           {` · ${signals.length} coins scanned · ${activeCount} active`}
         </span>
         <button
           onClick={() => load(tfInterval)}
-          className="rounded-lg border border-zinc-700 px-3 py-1 font-semibold text-zinc-200 hover:bg-zinc-800"
+          className="rounded-lg border border-line bg-raised px-3 py-1 text-sm font-medium text-ink transition-colors duration-150 hover:bg-card"
         >
           Regenerate signals
         </button>
-        <Link href="/paper" className="rounded-lg border border-emerald-500/50 px-3 py-1 font-semibold text-emerald-300 hover:bg-emerald-500/10">
+        <Link href="/paper" className="text-sm font-medium text-accent-ink transition-colors duration-150 hover:text-ink">
           Paper portfolio →
         </Link>
       </div>
 
-      {msg && <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{msg}</p>}
-      {error && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">{error}</p>}
+      {msg && <p className="mt-4 rounded-xl border border-line bg-deep p-3 text-sm text-ink2">{msg}</p>}
+      {error && <p className="mt-4 rounded-xl border border-line bg-card p-4 text-sm text-down">{error}</p>}
 
       {/* Timeframe switch */}
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold text-zinc-300">Timeframe:</span>
-        {INTERVALS.map((iv) => (
-          <button
-            key={iv.value}
-            onClick={() => setTfInterval(iv.value)}
-            className={`rounded-full border px-4 py-2 text-sm font-bold transition-all ${
-              tfInterval === iv.value
-                ? "border-emerald-400 bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/30"
-                : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:-translate-y-px hover:border-zinc-600 hover:text-white"
-            }`}
-          >
-            {iv.label}
-          </button>
-        ))}
-        <span className="text-xs text-zinc-500">Top 1 uses 4H/Daily · Top 2 uses 1H/4H · Top 3 is continuous in range.</span>
+        <span className="text-sm font-medium text-ink2">Timeframe:</span>
+        <div className="segmented">
+          {INTERVALS.map((iv) => (
+            <button
+              key={iv.value}
+              onClick={() => setTfInterval(iv.value)}
+              className={tfInterval === iv.value ? "segmented-btn-active" : "segmented-btn"}
+            >
+              {iv.label}
+            </button>
+          ))}
+        </div>
+        <span className="meta">Top 1 uses 4H/Daily · Top 2 uses 1H/4H · Top 3 is continuous in range.</span>
       </div>
 
-      {loading && <p className="mt-8 text-zinc-400">Scanning all 10 coins for setups…</p>}
+      {loading && <p className="mt-8 text-ink2">Scanning all 10 coins for setups…</p>}
 
       {/* Risk calculator */}
       <div id="risk-calculator" className="mt-6 scroll-mt-24">
         <RiskCalculator />
-        <p className="mt-2 text-xs text-zinc-500">
-          Also explained in <Link href="/learn" className="text-emerald-400 underline">Learn §4 — Psychology &amp; Risk</Link> (position-size formula, R:R ≥ 1:2, daily 3-loss cap).
+        <p className="mt-2 text-xs text-ink3">
+          Also explained in <Link href="/learn" className="text-accent-ink underline">Learn §4 — Psychology &amp; Risk</Link> (position-size formula, R:R ≥ 1:2, daily 3-loss cap).
         </p>
       </div>
 
       {/* Top opportunities */}
       {!loading && top.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-lg font-bold text-white">Top opportunities <span className="text-sm font-normal text-zinc-500">— score ≥ 70, tradeable setups only</span></h2>
+        <section className="mt-8">
+          <h2 className="section-title">Top opportunities <span className="text-sm font-normal text-ink3">— score ≥ 70, tradeable setups only</span></h2>
           <div className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {top.map((s) => {
               const st = statusFor(s);
@@ -347,21 +339,21 @@ function SignalsInner() {
                 <button
                   key={s.id}
                   onClick={() => openDetail(s.id)}
-                  className="rounded-2xl border border-emerald-500/40 bg-zinc-900/60 p-4 text-left shadow-lg shadow-black/40 transition-all hover:-translate-y-0.5 hover:border-emerald-400"
+                  className="card text-left transition-colors duration-150 hover:bg-raised"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold text-white">{s.base} <span className="font-normal text-zinc-500">/ USDT · {s.timeframe}</span></p>
-                    <span className={directionPill(s.direction)}>{s.direction}</span>
+                    <p className="font-medium text-ink">{s.base} <span className="font-normal text-ink3">/ USDT · {s.timeframe}</span></p>
+                    <span className={directionText(s.direction)}>{s.direction}</span>
                   </div>
-                  <p className="mt-1 text-sm text-zinc-400">{STRATEGY_LABELS[s.strategy]}</p>
+                  <p className="mt-1 text-sm text-ink2">{STRATEGY_LABELS[s.strategy]}</p>
                   <div className="mt-2 flex items-center justify-between">
-                    <p className="text-2xl font-black text-emerald-300">{s.score}<span className="text-sm font-normal text-zinc-500">/100</span></p>
-                    <span className={statusPill(st.status)}>{st.status}</span>
+                    <p className="font-mono text-2xl font-medium tabular-nums text-ink">{s.score}<span className="text-sm font-normal text-ink3">/100</span></p>
+                    <span className={statusText(st.status)}>{st.status}</span>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="meta mt-1">
                     Entry {fmtP(s.entryLow)} – {fmtP(s.entryHigh)} · Stop {fmtP(s.stop)} · TP1 {fmtP(s.target1)} ({s.target1R}R)
                   </p>
-                  <p className="mt-2 text-xs font-semibold text-emerald-400">Read the full idea →</p>
+                  <p className="mt-2 text-xs font-medium text-accent-ink">Read the full idea →</p>
                 </button>
               );
             })}
@@ -369,15 +361,15 @@ function SignalsInner() {
         </section>
       )}
       {!loading && top.length === 0 && signals.length > 0 && (
-        <p className="mt-6 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-zinc-400">
+        <p className="mt-6 rounded-xl border border-line bg-card p-4 text-sm text-ink2">
           No top opportunities right now — no tradeable setup scored 70+. That is normal; waiting is a position. Check the full list below for Watching setups.
         </p>
       )}
 
       {/* Filters */}
       {!loading && signals.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-lg font-bold text-white">All opportunities <span className="text-sm font-normal text-zinc-500">— {filtered.length} of {signals.length} shown, ranked by score</span></h2>
+        <section className="mt-8">
+          <h2 className="section-title">All opportunities <span className="text-sm font-normal text-ink3">— {filtered.length} of {signals.length} shown, ranked by score</span></h2>
           <div className="mt-3 flex flex-wrap gap-2">
             <select value={fCoin} onChange={(e) => setFCoin(e.target.value)} className={selectCls} aria-label="Filter by coin">
               <option value="All">All coins</option>
@@ -419,37 +411,37 @@ function SignalsInner() {
                   <button
                     key={s.id}
                     onClick={() => openDetail(s.id)}
-                    className={`block w-full rounded-2xl border bg-zinc-900/60 p-4 text-left shadow-md shadow-black/30 transition-all hover:-translate-y-0.5 hover:border-zinc-600 ${
-                      selectedId === s.id ? "border-emerald-500/60" : "border-zinc-800"
+                    className={`card block w-full text-left transition-colors duration-150 hover:bg-raised ${
+                      selectedId === s.id ? "bg-raised ring-1 ring-line" : ""
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-bold text-white">
-                        {s.base} <span className="font-normal text-zinc-500">/ USDT · {s.name} · {s.timeframe}</span>
+                      <p className="font-medium text-ink">
+                        {s.base} <span className="font-normal text-ink3">/ USDT · {s.name} · {s.timeframe}</span>
                       </p>
                       <div className="flex items-center gap-2">
-                        <span className={directionPill(s.direction)}>{s.direction}</span>
-                        <span className={statusPill(st.status)}>{st.status}</span>
+                        <span className={directionText(s.direction)}>{s.direction}</span>
+                        <span className={statusText(st.status)}>{st.status}</span>
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                      <span className="text-zinc-400">{STRATEGY_LABELS[s.strategy]}</span>
-                      <span className="font-black text-emerald-300">{s.score}/100 <span className="font-normal text-zinc-500">({s.confidence} confidence)</span></span>
-                      <span className="text-zinc-400">Live {fmtP(livePrice)} <span className="text-zinc-500">(at publish {fmtP(s.priceAtPublish)})</span></span>
+                      <span className="text-ink2">{STRATEGY_LABELS[s.strategy]}</span>
+                      <span className="font-mono font-medium tabular-nums text-ink">{s.score}/100 <span className="font-normal text-ink3">({s.confidence} confidence)</span></span>
+                      <span className="font-mono tabular-nums text-ink2">Live {fmtP(livePrice)} <span className="text-ink3">(at publish {fmtP(s.priceAtPublish)})</span></span>
                     </div>
                     {s.direction !== "Watch" ? (
-                      <p className="mt-1 text-xs text-zinc-500">
+                      <p className="meta mt-1">
                         Entry zone {fmtP(s.entryLow)} – {fmtP(s.entryHigh)} · Stop {fmtP(s.stop)} · TP1 {fmtP(s.target1)} ({s.target1R}R) · TP2 {fmtP(s.target2)} ({s.target2R}R) · Invalidation {fmtP(s.invalidation)}
                       </p>
                     ) : (
-                      <p className="mt-1 text-xs text-zinc-500">No trade yet — {s.invalidationNote}</p>
+                      <p className="meta mt-1">No trade yet — {s.invalidationNote}</p>
                     )}
-                    <p className="mt-1 text-xs text-zinc-500">{st.note}</p>
+                    <p className="meta mt-1">{st.note}</p>
                   </button>
                 );
               })}
             {filtered.length === 0 && (
-              <p className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-zinc-400">No signals match these filters — loosen a filter to see the rest.</p>
+              <p className="rounded-xl border border-line bg-card p-4 text-sm text-ink2">No signals match these filters — loosen a filter to see the rest.</p>
             )}
           </div>
         </section>
@@ -457,63 +449,63 @@ function SignalsInner() {
 
       {/* Signal detail — TradingView Ideas format */}
       {selected && (
-        <section ref={detailRef} className="mt-8 scroll-mt-24 rounded-2xl border border-emerald-500/40 bg-zinc-900/60 p-5 shadow-lg shadow-black/40 sm:p-6">
+        <section ref={detailRef} className="card mt-8 scroll-mt-24 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm text-zinc-400">{selected.name} / USDT · {selected.timeframe} · {STRATEGY_LABELS[selected.strategy]}</p>
-              <h2 className="mt-1 text-2xl font-black text-white">
+              <p className="text-sm text-ink2">{selected.name} / USDT · {selected.timeframe} · {STRATEGY_LABELS[selected.strategy]}</p>
+              <h2 className="mt-1 text-2xl font-medium text-ink">
                 {selected.base} — {selected.direction} idea
               </h2>
-              <p className="mt-1 text-sm text-zinc-400">
+              <p className="mt-1 text-sm text-ink2">
                 Published {new Date(selected.publishedAt).toLocaleString()} · score at publication {selected.scoreAtPublish}/100 ({verdictFor(selected.scoreAtPublish)}) · live price {fmtP(livePriceFor(selected))} vs {fmtP(selected.priceAtPublish)} at publish
               </p>
             </div>
             <ScoreGauge score={selected.score} verdict={selected.verdict} />
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className={directionPill(selected.direction)}>{selected.direction}</span>
-            <span className={statusPill(statusFor(selected).status)}>{statusFor(selected).status}</span>
-            <span className="rounded-full bg-zinc-800 px-2.5 py-1 text-xs font-bold text-zinc-200">{selected.confidence} confidence</span>
-            {selected.killBlocked && <span className="rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-bold text-red-300">Kill-switch blocked</span>}
-            {selected.fundingLive && <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-300">Funding LIVE</span>}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <span className={directionText(selected.direction)}>{selected.direction}</span>
+            <span className={statusText(statusFor(selected).status)}>{statusFor(selected).status}</span>
+            <span className="font-mono text-xs font-medium text-ink2">{selected.confidence} confidence</span>
+            {selected.killBlocked && <span className="font-mono text-xs font-medium text-down">Kill-switch blocked</span>}
+            {selected.fundingLive && <span className="font-mono text-xs font-medium text-up">Funding live</span>}
           </div>
 
           {/* Key-levels map */}
           <div className="mt-6">
-            <h3 className="font-bold text-white">Key-levels map</h3>
+            <h3 className="font-medium text-ink">Key-levels map</h3>
             <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Entry zone</dt><dd className="font-bold text-white">{selected.direction === "Watch" ? "No entry — waiting" : `${fmtP(selected.entryLow)} – ${fmtP(selected.entryHigh)}`}</dd></div>
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Stop (invalidation)</dt><dd className="font-bold text-red-300">{fmtP(selected.stop)}</dd></div>
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Target 1</dt><dd className="font-bold text-emerald-300">{selected.target1 > 0 ? `${fmtP(selected.target1)} (${selected.target1R}R)` : "—"}</dd></div>
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Target 2</dt><dd className="font-bold text-emerald-300">{selected.target2 > 0 ? `${fmtP(selected.target2)} (${selected.target2R}R)` : "—"}</dd></div>
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Invalidation level</dt><dd className="font-bold text-amber-300">{fmtP(selected.invalidation)}</dd></div>
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Swing low / high (20 candles)</dt><dd className="font-bold text-white">{fmtP(selected.swingLow)} / {fmtP(selected.swingHigh)}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Entry zone</dt><dd className="font-mono font-medium tabular-nums text-ink">{selected.direction === "Watch" ? "No entry — waiting" : `${fmtP(selected.entryLow)} – ${fmtP(selected.entryHigh)}`}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Stop (invalidation)</dt><dd className="font-mono font-medium tabular-nums text-down">{fmtP(selected.stop)}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Target 1</dt><dd className="font-mono font-medium tabular-nums text-up">{selected.target1 > 0 ? `${fmtP(selected.target1)} (${selected.target1R}R)` : "—"}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Target 2</dt><dd className="font-mono font-medium tabular-nums text-up">{selected.target2 > 0 ? `${fmtP(selected.target2)} (${selected.target2R}R)` : "—"}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Invalidation level</dt><dd className="font-mono font-medium tabular-nums text-warn">{fmtP(selected.invalidation)}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Swing low / high (20 candles)</dt><dd className="font-mono font-medium tabular-nums text-ink">{fmtP(selected.swingLow)} / {fmtP(selected.swingHigh)}</dd></div>
             </dl>
-            <p className="mt-2 text-xs text-zinc-500">{selected.stopNote} {selected.invalidationNote}</p>
-            <p className="mt-1 text-xs text-zinc-500">{selected.candleNote} ATR {selected.atrPct.toFixed(2)}% of price.</p>
+            <p className="mt-2 text-xs text-ink3">{selected.stopNote} {selected.invalidationNote}</p>
+            <p className="mt-1 text-xs text-ink3">{selected.candleNote} ATR {selected.atrPct.toFixed(2)}% of price.</p>
           </div>
 
           {/* Scenario tree */}
           <div className="mt-6">
-            <h3 className="font-bold text-white">Scenario tree</h3>
+            <h3 className="font-medium text-ink">Scenario tree</h3>
             <div className="mt-3 space-y-2 text-sm">
-              <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-zinc-200"><b className="text-emerald-300">Primary —</b> {selected.scenarioPrimary}</p>
-              <p className="rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-zinc-200"><b className="text-zinc-100">Alternative —</b> {selected.scenarioAlternative}</p>
-              <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-zinc-200"><b className="text-red-300">Invalidation —</b> {selected.scenarioInvalidation}</p>
+              <p className="rounded-xl border border-line bg-deep p-3 text-ink2"><b className="font-medium text-up">Primary —</b> {selected.scenarioPrimary}</p>
+              <p className="rounded-xl border border-line bg-deep p-3 text-ink2"><b className="font-medium text-ink">Alternative —</b> {selected.scenarioAlternative}</p>
+              <p className="rounded-xl border border-line bg-deep p-3 text-ink2"><b className="font-medium text-down">Invalidation —</b> {selected.scenarioInvalidation}</p>
             </div>
           </div>
 
           {/* Risk block */}
           <div className="mt-6">
-            <h3 className="font-bold text-white">Risk block — 1% rule, no leverage</h3>
+            <h3 className="font-medium text-ink">Risk block — 1% rule, no leverage</h3>
             <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Account (paper)</dt><dd className="font-bold text-white">{fmtUsd(SIGNAL_ACCOUNT_USD)}</dd></div>
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Risk per trade (1%)</dt><dd className="font-bold text-white">{fmtUsd(SIGNAL_RISK_USD)}</dd></div>
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Position size</dt><dd className="font-bold text-white">{selected.direction === "Watch" ? "—" : `${fmtUsd(selected.positionSizeUsd)} (${selected.qty.toFixed(6)} ${selected.base})`}</dd></div>
-              <div className="flex justify-between rounded-xl bg-zinc-950 p-3"><dt className="text-zinc-400">Stop distance</dt><dd className="font-bold text-white">{selected.direction === "Watch" ? "—" : `${(selected.stopDistancePct * 100).toFixed(2)}%`}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Account (paper)</dt><dd className="font-mono font-medium tabular-nums text-ink">{fmtUsd(SIGNAL_ACCOUNT_USD)}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Risk per trade (1%)</dt><dd className="font-mono font-medium tabular-nums text-ink">{fmtUsd(SIGNAL_RISK_USD)}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Position size</dt><dd className="font-mono font-medium tabular-nums text-ink">{selected.direction === "Watch" ? "—" : `${fmtUsd(selected.positionSizeUsd)} (${selected.qty.toFixed(6)} ${selected.base})`}</dd></div>
+              <div className="flex justify-between rounded-xl bg-deep p-3"><dt className="text-ink2">Stop distance</dt><dd className="font-mono font-medium tabular-nums text-ink">{selected.direction === "Watch" ? "—" : `${(selected.stopDistancePct * 100).toFixed(2)}%`}</dd></div>
             </dl>
-            <p className="mt-2 text-xs text-zinc-500">
+            <p className="mt-2 text-xs text-ink3">
               Max daily loss {fmtUsd(selected.maxDailyLossUsd)} (3% of account) — stop trading for the day if hit. Size = $100 risk ÷ stop distance.
               {selected.positionSizeCapped ? " Position size was capped at the $10,000 account size." : ""}
             </p>
@@ -521,28 +513,28 @@ function SignalsInner() {
 
           {/* Reasoning */}
           <div className="mt-6">
-            <h3 className="font-bold text-white">Why this idea — the reasoning</h3>
-            <ul className="mt-3 space-y-2 text-sm text-zinc-300">
+            <h3 className="font-medium text-ink">Why this idea — the reasoning</h3>
+            <ul className="mt-3 space-y-2 text-sm text-ink2">
               {selected.reasoning.map((r, i) => (
-                <li key={i} className="flex gap-2"><span className="text-emerald-400">▸</span><span>{r}</span></li>
+                <li key={i} className="flex gap-2"><span className="text-accent-ink"><IconArrowRight /></span><span>{r}</span></li>
               ))}
             </ul>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <ScoreBar label="Trend / Momentum" value={selected.breakdown.trend} max={30} note="Price vs EMA 50/200, EMA alignment, RSI." />
               <ScoreBar label="Candle / SMC structure" value={selected.breakdown.candle} max={25} note={`Last candle: ${selected.pattern}.`} />
               <ScoreBar label="Volume / Flow proxy" value={selected.breakdown.flow} max={20} note="PROXY — volume and taker-buy volume, not real wallet tracking." />
-              <ScoreBar label={selected.fundingLive ? "Funding / OI — LIVE" : "Funding / OI proxy"} value={selected.breakdown.funding} max={15} note={selected.fundingLive && selected.fundingRate !== null ? `LIVE — Binance Futures funding ${(selected.fundingRate * 100).toFixed(4)}% / 8h.` : "PROXY — futures endpoint blocked from this connection."} />
+              <ScoreBar label={selected.fundingLive ? "Funding / OI — live" : "Funding / OI proxy"} value={selected.breakdown.funding} max={15} note={selected.fundingLive && selected.fundingRate !== null ? `Live — Binance Futures funding ${(selected.fundingRate * 100).toFixed(4)}% / 8h.` : "Proxy — futures endpoint blocked from this connection."} />
               <ScoreBar label="Volatility / Risk" value={selected.breakdown.volatility} max={10} note={`ATR ${selected.atrPct.toFixed(2)}% of price.`} />
             </div>
           </div>
 
           {/* Kill-switch */}
           {selected.killBlocked && (
-            <div className="mt-6 rounded-xl border border-red-500/50 bg-red-500/15 p-4">
-              <h3 className="font-bold text-red-200">⛔ Kill-switch — hard no-trade</h3>
-              <ul className="mt-2 space-y-1 text-sm text-red-200">
+            <div className="mt-6 rounded-xl border border-line bg-deep p-4">
+              <h3 className="flex items-center gap-2 font-medium text-down"><IconShield /> Kill-switch — hard no-trade</h3>
+              <ul className="mt-2 space-y-1 text-sm text-down">
                 {selected.killReasons.map((k, i) => (
-                  <li key={i}>✕ {k}</li>
+                  <li key={i} className="flex gap-2"><IconX /> {k}</li>
                 ))}
               </ul>
             </div>
@@ -550,13 +542,13 @@ function SignalsInner() {
 
           {/* Status updates / journal */}
           <div className="mt-6">
-            <h3 className="font-bold text-white">Status updates / journal</h3>
-            <p className="mt-2 text-sm text-zinc-300">
+            <h3 className="font-medium text-ink">Status updates / journal</h3>
+            <p className="mt-2 text-sm text-ink2">
               Published {new Date(selected.publishedAt).toLocaleString()} at {fmtP(selected.priceAtPublish)} (score {selected.scoreAtPublish}/100).
               Now {fmtP(livePriceFor(selected))} — {fmtPct(((livePriceFor(selected) - selected.priceAtPublish) / selected.priceAtPublish) * 100)} since publish.
-              Status: <b>{statusFor(selected).status}</b> — {statusFor(selected).note}
+              Status: <b className="font-medium text-ink">{statusFor(selected).status}</b> — {statusFor(selected).note}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-ink3">
               What would invalidate it: {selected.invalidationNote} Updates are tracked here so outcomes can be judged against what actually happened — a good idea publishes updates, it does not disappear.
             </p>
           </div>
@@ -565,18 +557,18 @@ function SignalsInner() {
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               onClick={() => paperTrade(selected)}
-              className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-emerald-500/30 transition-all hover:-translate-y-px hover:bg-emerald-400 active:scale-[0.98]"
+              className="btn-primary"
             >
               {selected.direction === "Long" ? "Paper-trade this signal →" : "Add to paper watchlist →"}
             </button>
-            <Link href={`/analyser?coin=${selected.symbol}`} className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-white hover:bg-zinc-800">
+            <Link href={`/analyser?coin=${selected.symbol}`} className="btn-secondary">
               Open in Analyser →
             </Link>
-            <Link href="/paper" className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-3 text-sm font-semibold text-white hover:bg-zinc-800">
+            <Link href="/paper" className="btn-secondary">
               Paper portfolio →
             </Link>
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-ink3">
             {selected.direction === "Long"
               ? "Paper-trade buys the signal size at the live price into your $10,000 paper portfolio (0.1% fee). Short and Range ideas are tracked on the watchlist below — the paper portfolio is long-only."
               : "The paper portfolio is long-only, so this idea is tracked on the watchlist with its entry, stop and targets — not bought."}
@@ -586,9 +578,9 @@ function SignalsInner() {
 
       {/* Paper watchlist / journal */}
       <section className="mt-8">
-        <h2 className="text-lg font-bold text-white">Paper watchlist <span className="text-sm font-normal text-zinc-500">— Short / Range / Watch ideas you saved, with live status</span></h2>
+        <h2 className="section-title">Paper watchlist <span className="text-sm font-normal text-ink3">— Short / Range / Watch ideas you saved, with live status</span></h2>
         {watchlist.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-zinc-400">
+          <p className="mt-3 rounded-xl border border-line bg-card p-4 text-sm text-ink2">
             Nothing saved yet. Open a Short, Range or Watch idea above and add it to the watchlist — its entry, stop and targets are recorded, and its status updates live from price.
           </p>
         ) : (
@@ -600,31 +592,31 @@ function SignalsInner() {
                 livePrice,
               );
               return (
-                <div key={w.id} className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
+                <div key={w.id} className="card-compact text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-bold text-white">{w.base} · {w.direction} · {STRATEGY_LABELS[w.strategy]} · {w.timeframe}</p>
+                    <p className="font-medium text-ink">{w.base} · {w.direction} · {STRATEGY_LABELS[w.strategy]} · {w.timeframe}</p>
                     <div className="flex items-center gap-2">
-                      <span className={statusPill(st.status)}>{st.status}</span>
-                      <button onClick={() => removeWatchlist(w.id)} className="rounded-lg border border-zinc-700 px-2 py-1 text-xs font-bold text-zinc-300 hover:bg-zinc-800">Remove</button>
+                      <span className={statusText(st.status)}>{st.status}</span>
+                      <button onClick={() => removeWatchlist(w.id)} className="rounded-lg border border-line px-2 py-1 text-xs font-medium text-ink2 transition-colors duration-150 hover:bg-raised hover:text-ink">Remove</button>
                     </div>
                   </div>
-                  <p className="mt-1 text-zinc-400">
+                  <p className="mt-1 font-mono tabular-nums text-ink2">
                     Entry {w.entryMid > 0 ? `${fmtP(w.entryLow)} – ${fmtP(w.entryHigh)}` : "—"} · Stop {fmtP(w.stop)} · TP1 {w.target1 > 0 ? fmtP(w.target1) : "—"} · TP2 {w.target2 > 0 ? fmtP(w.target2) : "—"} · Live {fmtP(livePrice)}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">Added {new Date(w.addedAt).toLocaleString()} · score at publish {w.scoreAtPublish}/100 · {w.note}</p>
+                  <p className="meta mt-1">Added {new Date(w.addedAt).toLocaleString()} · score at publish {w.scoreAtPublish}/100 · {w.note}</p>
                 </div>
               );
             })}
           </div>
         )}
-        <p className="mt-3 text-xs text-zinc-500">
-          Paper-traded Long signals live in the <Link href="/paper" className="text-emerald-400 underline">paper portfolio</Link> (source “signal:…” in the trade log) — this watchlist is the journal for everything the long-only portfolio cannot buy.
+        <p className="mt-3 text-xs text-ink3">
+          Paper-traded Long signals live in the <Link href="/paper" className="text-accent-ink underline">paper portfolio</Link> (source “signal:…” in the trade log) — this watchlist is the journal for everything the long-only portfolio cannot buy.
         </p>
       </section>
 
-      <div className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <h2 className="font-bold text-white">How signals are generated — no black box</h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-400">
+      <div className="card mt-8">
+        <h2 className="section-label">How signals are generated — no black box</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink2">
           <li>Every coin is scored 0–100 by the existing analyser (Trend 30 / Candle-SMC 25 / Flow 20 / Funding-OI 15 / Volatility 10) on live Binance candles, CoinGecko fallback where Binance is blocked.</li>
           <li>Top 1 (Trend + Whale): score ≥ 60 with price above EMA 50 and EMA 200 → Long. Score ≤ 30 with price below both EMAs → Short.</li>
           <li>Top 2 (Liquidity Sweep + SMC, BTC/ETH only): a candle that swept below the swing low (or above the high) and closed back inside → Long/Short. A sweep without a reclaim close is never a signal.</li>
@@ -640,7 +632,7 @@ function SignalsInner() {
 
 function SignalsPageInner() {
   return (
-    <Suspense fallback={<p className="mx-auto max-w-6xl px-4 py-8 text-zinc-400">Loading signals…</p>}>
+    <Suspense fallback={<p className="container-app py-8 text-ink2">Loading signals…</p>}>
       <SignalsInner />
     </Suspense>
   );

@@ -27,9 +27,9 @@ export default function TradingViewChart({ symbol }: { symbol: string }) {
   }, [symbol]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-800">
+    <div className="overflow-hidden rounded-2xl border border-line bg-card">
       <div ref={ref} className="h-[420px] w-full" />
-      <p className="border-t border-zinc-800 bg-zinc-900 px-4 py-2 text-xs text-zinc-500">
+      <p className="meta border-t border-line bg-deep px-4 py-2">
         Chart by TradingView — BINANCE:{symbol}, 4h. If the chart does not load, check your connection; the score below still works from Binance / CoinGecko data.
       </p>
     </div>

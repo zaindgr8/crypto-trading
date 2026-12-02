@@ -4,6 +4,7 @@ import Link from "next/link";
 import RequireAuth from "@/components/RequireAuth";
 import TradingViewChart from "@/components/TradingViewChart";
 import ScoreGauge from "@/components/ScoreGauge";
+import { IconExternal } from "@/components/icons";
 import {
   COINS,
   fetchKlines,
@@ -52,9 +53,9 @@ type Row = {
 };
 
 function tagFor(change: number): { label: string; cls: string } {
-  if (change >= 2) return { label: "Winning", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40" };
-  if (change <= -2) return { label: "Losing", cls: "bg-red-500/15 text-red-300 border-red-500/40" };
-  return { label: "Flat", cls: "bg-zinc-500/15 text-zinc-300 border-zinc-500/40" };
+  if (change >= 2) return { label: "Winning", cls: "text-up" };
+  if (change <= -2) return { label: "Losing", cls: "text-down" };
+  return { label: "Flat", cls: "text-ink2" };
 }
 
 /** Plain-language suggestion for a top-3 winner — never a buy recommendation. */
@@ -153,85 +154,77 @@ function WinnersInner() {
   const livePrice = (sym: string) => ticks[sym]?.price;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-3xl font-black text-white">Winners — who&apos;s winning today</h1>
-      <p className="mt-1 text-zinc-400">
+    <div className="container-app py-8">
+      <h1 className="page-title">Winners — who&apos;s winning today</h1>
+      <p className="mt-1 text-ink2">
         A strict eye on TradingView and the live market: every coin ranked by its 24h move, re-ranked every 30 seconds.
       </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
-        <span
-          className={`rounded-full px-3 py-1 font-bold ${
-            liveStatus === "LIVE"
-              ? "bg-emerald-500/15 text-emerald-300"
-              : liveStatus === "RECONNECTING"
-                ? "bg-amber-500/15 text-amber-300"
-                : "bg-red-500/15 text-red-300"
-          }`}
-        >
-          <span className="animate-pulse-dot mr-1.5 inline-block h-2 w-2 rounded-full bg-current align-middle" />
-          {liveStatus === "LIVE" ? "● LIVE — Binance WebSocket" : liveStatus === "RECONNECTING" ? "◐ RECONNECTING — REST polling" : "○ OFFLINE"}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <span className="live-line">
+          <span className={liveStatus === "LIVE" ? "live-dot" : liveStatus === "RECONNECTING" ? "live-dot-warn" : "live-dot-down"} />
+          {liveStatus === "LIVE" ? "Live — Binance WebSocket" : liveStatus === "RECONNECTING" ? "Reconnecting — REST polling" : "Offline"}
         </span>
-        <span className="text-zinc-500">Source: {source || "Loading…"}</span>
-        {updatedAt && <span className="text-zinc-500">Ranked {agoLabel(updatedAt, now)} · re-ranks every 30s</span>}
-        <button onClick={() => { setLoading(true); load(); }} className="rounded-lg border border-zinc-700 px-3 py-1 font-semibold text-zinc-200 hover:bg-zinc-800">
+        <span className="meta">Source: {source || "Loading…"}</span>
+        {updatedAt && <span className="meta">Ranked {agoLabel(updatedAt, now)} · re-ranks every 30s</span>}
+        <button onClick={() => { setLoading(true); load(); }} className="rounded-lg border border-line bg-raised px-3 py-1 text-sm font-medium text-ink transition-colors duration-150 hover:bg-card">
           Refresh now
         </button>
       </div>
 
-      <div className="mt-5 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-100">
-        <b>What &ldquo;winning&rdquo; means here:</b> the highest 24h % change on live Binance data. That is a
-        fact about the past 24 hours — <b>not a buy signal</b>. A coin can be up 20% today and still be a terrible
+      <div className="honesty mt-5">
+        <p><strong>What &ldquo;winning&rdquo; means here:</strong> the highest 24h % change on live Binance data. That is a
+        fact about the past 24 hours — <strong>not a buy signal</strong>. A coin can be up 20% today and still be a terrible
         entry: the move may already be over, the score may be low, and chasing it is how money is lost. Read the
-        analyser verdict next to each winner before you even think about a paper trade. All signals UNTESTED · paper only · not financial advice.
+        analyser verdict next to each winner before you even think about a paper trade. All signals UNTESTED · paper only · not financial advice.</p>
       </div>
 
-      {loading && <p className="mt-8 text-zinc-400">Loading live rankings…</p>}
-      {error && <p className="mt-8 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">{error}</p>}
+      {loading && <p className="mt-8 text-ink2">Loading live rankings…</p>}
+      {error && <p className="mt-8 rounded-xl border border-line bg-card p-4 text-sm text-down">{error}</p>}
 
       {!loading && sorted.length > 0 && (
         <>
           {/* Top 3 winners — highlighted */}
-          <h2 className="mt-8 text-lg font-bold text-white">🏆 Top 3 winners · 24h</h2>
+          <h2 className="section-title mt-8">Top 3 winners · 24h</h2>
           <div className="mt-3 grid gap-3 md:grid-cols-3">
             {top3.map((row, i) => {
               const tag = tagFor(row.ticker.change24hPct);
-              const medal = ["🥇 #1", "🥈 #2", "🥉 #3"][i];
+              const rank = ["01", "02", "03"][i];
               const fundingLive = row.funding?.source === "live-futures" && row.funding.fundingRate !== null;
               return (
                 <button
                   key={row.coin.symbol}
                   onClick={() => setSelected(row.coin.symbol)}
-                  className={`rounded-2xl border p-4 text-left shadow-md shadow-black/30 transition-all hover:-translate-y-px ${
-                    selected === row.coin.symbol ? "border-emerald-400 bg-emerald-500/10" : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-600"
+                  className={`card text-left transition-colors duration-150 hover:bg-raised ${
+                    selected === row.coin.symbol ? "bg-raised ring-1 ring-line" : ""
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-amber-300">{medal}</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${tag.cls}`}>{tag.label}</span>
+                    <span className="font-mono text-sm font-medium tabular-nums text-ink2">{rank}</span>
+                    <span className={`font-mono text-xs font-medium ${tag.cls}`}>{tag.label}</span>
                   </div>
-                  <p className="mt-2 text-xl font-black text-white">
-                    {row.coin.base} <span className="text-sm font-normal text-zinc-400">{row.coin.name}</span>
+                  <p className="mt-2 text-xl font-medium text-ink">
+                    {row.coin.base} <span className="text-sm font-normal text-ink3">{row.coin.name}</span>
                   </p>
-                  <p className="text-2xl font-black text-emerald-400">{fmtPct(row.ticker.change24hPct)}</p>
-                  <p className="text-sm text-zinc-300">{fmtUsd(livePrice(row.coin.symbol) ?? row.ticker.price, row.ticker.price < 10 ? 4 : 2)} · 24h vol {fmtUsd(row.ticker.quoteVolume24h, 0)}</p>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="font-mono text-2xl font-medium tabular-nums text-up">{fmtPct(row.ticker.change24hPct)}</p>
+                  <p className="font-mono text-sm tabular-nums text-ink2">{fmtUsd(livePrice(row.coin.symbol) ?? row.ticker.price, row.ticker.price < 10 ? 4 : 2)} · 24h vol {fmtUsd(row.ticker.quoteVolume24h, 0)}</p>
+                  <p className="meta mt-1">
                     Funding {fundingLive ? `${(row.funding!.fundingRate! * 100).toFixed(4)}% / 8h (live)` : "proxy"} · Score{" "}
-                    <b className="text-white">{row.score?.total ?? "—"}</b> · {row.score !== null ? verdictFor(row.score.total) : "—"} · {strategyFor(row.score?.total ?? null)}
+                    <b className="font-medium text-ink">{row.score?.total ?? "—"}</b> · {row.score !== null ? verdictFor(row.score.total) : "—"} · {strategyFor(row.score?.total ?? null)}
                   </p>
-                  <p className="mt-3 rounded-xl bg-zinc-950 p-3 text-xs leading-relaxed text-zinc-300">{suggestionFor(row)}</p>
-                  <p className="mt-2 text-xs font-semibold text-emerald-300">Tap to see its TradingView chart ↓</p>
+                  <p className="mt-3 rounded-xl bg-deep p-3 text-xs leading-relaxed text-ink2">{suggestionFor(row)}</p>
+                  <p className="meta mt-2">Select to see its TradingView chart</p>
                 </button>
               );
             })}
           </div>
 
           {/* Full ranking */}
-          <h2 className="mt-8 text-lg font-bold text-white">Full ranking — all 10 coins · 24h</h2>
-          <div className="mt-3 overflow-x-auto rounded-2xl border border-zinc-800 bg-zinc-900/60">
+          <h2 className="section-title mt-8">Full ranking — all 10 coins · 24h</h2>
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-line bg-card">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-zinc-400">
+                <tr className="table-head">
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Coin</th>
                   <th className="px-4 py-3">Live price</th>
@@ -250,18 +243,18 @@ function WinnersInner() {
                     <tr
                       key={row.coin.symbol}
                       onClick={() => setSelected(row.coin.symbol)}
-                      className={`cursor-pointer border-b border-zinc-800/60 hover:bg-zinc-800/60 ${selected === row.coin.symbol ? "bg-emerald-500/10" : ""}`}
+                      className={`table-row cursor-pointer transition-colors duration-150 hover:bg-raised ${selected === row.coin.symbol ? "bg-raised" : ""}`}
                     >
-                      <td className="px-4 py-2 font-black text-white">{i + 1}</td>
-                      <td className="px-4 py-2 font-bold text-white">
-                        {row.coin.base} <span className="font-normal text-zinc-500">{row.coin.name}</span>
+                      <td className="px-4 py-2 font-mono font-medium tabular-nums text-ink">{i + 1}</td>
+                      <td className="px-4 py-2 font-medium text-ink">
+                        {row.coin.base} <span className="font-normal text-ink3">{row.coin.name}</span>
                       </td>
-                      <td className="px-4 py-2 text-white">{fmtUsd(livePrice(row.coin.symbol) ?? row.ticker.price, row.ticker.price < 10 ? 4 : 2)}</td>
-                      <td className={`px-4 py-2 font-bold ${row.ticker.change24hPct >= 0 ? "text-emerald-400" : "text-red-400"}`}>{fmtPct(row.ticker.change24hPct)}</td>
-                      <td className="px-4 py-2 text-zinc-300">{fmtUsd(row.ticker.quoteVolume24h, 0)}</td>
-                      <td className="px-4 py-2 text-zinc-300">{fundingLive ? `${(row.funding!.fundingRate! * 100).toFixed(4)}%` : "proxy"}</td>
-                      <td className="px-4 py-2 font-bold text-white">{row.score?.total ?? "—"}</td>
-                      <td className="px-4 py-2"><span className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${tag.cls}`}>{tag.label}</span></td>
+                      <td className="px-4 py-2 font-mono tabular-nums text-ink">{fmtUsd(livePrice(row.coin.symbol) ?? row.ticker.price, row.ticker.price < 10 ? 4 : 2)}</td>
+                      <td className={`px-4 py-2 font-mono font-medium tabular-nums ${row.ticker.change24hPct >= 0 ? "text-up" : "text-down"}`}>{fmtPct(row.ticker.change24hPct)}</td>
+                      <td className="px-4 py-2 font-mono tabular-nums text-ink2">{fmtUsd(row.ticker.quoteVolume24h, 0)}</td>
+                      <td className="px-4 py-2 font-mono tabular-nums text-ink2">{fundingLive ? `${(row.funding!.fundingRate! * 100).toFixed(4)}%` : "proxy"}</td>
+                      <td className="px-4 py-2 font-mono font-medium tabular-nums text-ink">{row.score?.total ?? "—"}</td>
+                      <td className="px-4 py-2"><span className={`font-mono text-xs font-medium ${tag.cls}`}>{tag.label}</span></td>
                     </tr>
                   );
                 })}
@@ -270,13 +263,13 @@ function WinnersInner() {
           </div>
 
           {/* Losers — honest, not cherry-picked */}
-          <h2 className="mt-8 text-lg font-bold text-white">▼ Bottom 3 — losing today</h2>
+          <h2 className="section-title mt-8">Bottom 3 — losing today</h2>
           <div className="mt-3 grid gap-3 md:grid-cols-3">
             {losers.map((row) => (
-              <div key={row.coin.symbol} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
-                <p className="font-black text-white">{row.coin.base} <span className="text-sm font-normal text-zinc-400">{row.coin.name}</span></p>
-                <p className="text-xl font-black text-red-400">{fmtPct(row.ticker.change24hPct)}</p>
-                <p className="mt-1 text-xs text-zinc-500">
+              <div key={row.coin.symbol} className="card-compact">
+                <p className="font-medium text-ink">{row.coin.base} <span className="text-sm font-normal text-ink3">{row.coin.name}</span></p>
+                <p className="font-mono text-xl font-medium tabular-nums text-down">{fmtPct(row.ticker.change24hPct)}</p>
+                <p className="mt-1 text-xs text-ink3">
                   Score {row.score?.total ?? "—"} · {row.score !== null ? verdictFor(row.score.total) : "—"} · {row.score !== null && row.score.total < 30 ? "Down hard and score is low — do not catch a falling knife." : "Down today — a weak coin is not automatically a buy either."}
                 </p>
               </div>
@@ -287,19 +280,19 @@ function WinnersInner() {
           {selectedRow && (
             <div className="mt-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-bold text-white">
+                <h2 className="section-title">
                   TradingView eye — {selectedRow.coin.base}/USDT {sorted[0]?.coin.symbol === selectedRow.coin.symbol ? "· today&apos;s #1 winner" : ""}
                 </h2>
                 <a
                   href={`https://www.tradingview.com/symbols/BINANCE-${selectedRow.coin.base}USDT/ideas/`}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-full border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-bold text-white hover:bg-zinc-800"
+                  className="btn-secondary"
                 >
-                  View {selectedRow.coin.base} Ideas on TradingView ↗
+                  View {selectedRow.coin.base} Ideas on TradingView <IconExternal />
                 </a>
               </div>
-              <p className="mt-1 text-sm text-zinc-400">
+              <p className="mt-1 text-sm text-ink2">
                 Chart by TradingView (BINANCE:{selectedRow.coin.symbol}, 4h). Score {selectedRow.score?.total ?? "—"} ·{" "}
                 {selectedRow.score !== null ? verdictFor(selectedRow.score.total) : "—"} · {strategyFor(selectedRow.score?.total ?? null)} ·{" "}
                 Last 4h candle: {selectedRow.pattern}. The Ideas link opens TradingView in a new tab — read what other
@@ -309,10 +302,10 @@ function WinnersInner() {
                 <TradingViewChart symbol={selectedRow.coin.symbol} />
               </div>
               <div className="mt-3 flex flex-wrap gap-3">
-                <Link href={`/analyser?coin=${selectedRow.coin.symbol}`} className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 hover:bg-emerald-400">
+                <Link href={`/analyser?coin=${selectedRow.coin.symbol}`} className="btn-primary">
                   Full Analyser for {selectedRow.coin.base} →
                 </Link>
-                <Link href="/signals" className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">
+                <Link href="/signals" className="btn-secondary">
                   See all Signals →
                 </Link>
               </div>

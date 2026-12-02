@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { IconAlert } from "@/components/icons";
 import { fmtUsd } from "@/lib/crypto";
 import { agoLabel, fetchLargeTrades, type LargeTrade } from "@/lib/live";
 
@@ -35,33 +36,36 @@ export default function LargeTradesFeed({ symbol }: { symbol: string }) {
   const total = buys + sells;
 
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
+    <div className="card">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-bold text-white">Large trades — live</h2>
-        <span className="text-xs text-zinc-500">{updatedAt ? `Updated ${agoLabel(updatedAt, now)}` : "Loading…"}</span>
+        <h2 className="section-title">Large trades — live</h2>
+        <span className="meta">{updatedAt ? `Updated ${agoLabel(updatedAt, now)}` : "Loading…"}</span>
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-        PROXY — single trades over $50k on Binance spot in the last few minutes. Large-exchange-trades proxy, NOT wallet
+      <p className="mt-1 text-xs leading-relaxed text-ink3">
+        Proxy — single trades over $50k on Binance spot in the last few minutes. Large-exchange-trades proxy, not wallet
         tracking. Whales can also sell into retail — a big buy alone is never a buy signal.
       </p>
       {blocked ? (
-        <p className="mt-3 text-sm text-amber-300">Binance trades feed blocked from this connection right now — showing the volume/flow proxy in the score instead.</p>
+        <p className="mt-3 flex items-start gap-2 text-sm text-warn">
+          <IconAlert className="mt-0.5 shrink-0" />
+          <span>Binance trades feed blocked from this connection right now — showing the volume/flow proxy in the score instead.</span>
+        </p>
       ) : (
         <>
-          <p className="mt-3 text-sm text-zinc-300">
-            Large buys <b className="text-emerald-300">{fmtUsd(buys, 0)}</b> · Large sells{" "}
-            <b className="text-red-300">{fmtUsd(sells, 0)}</b>
-            {total > 0 && <> · Buy share <b className="text-white">{Math.round((buys / total) * 100)}%</b></>}
+          <p className="mt-3 text-sm text-ink2">
+            Large buys <span className="figure text-up">{fmtUsd(buys, 0)}</span> · Large sells{" "}
+            <span className="figure text-down">{fmtUsd(sells, 0)}</span>
+            {total > 0 && <> · Buy share <span className="figure">{Math.round((buys / total) * 100)}%</span></>}
           </p>
           <ul className="mt-3 space-y-1.5 text-sm">
             {trades.slice(0, 6).map((t) => (
-              <li key={t.id} className="flex justify-between gap-2">
-                <span className={t.side === "BUY" ? "font-bold text-emerald-400" : "font-bold text-red-400"}>{t.side}</span>
-                <span className="text-zinc-300">{t.qty.toFixed(4)} {symbol.replace("USDT", "")} @ {fmtUsd(t.price, 2)}</span>
-                <span className="font-bold text-white">{fmtUsd(t.notional, 0)}</span>
+              <li key={t.id} className="flex justify-between gap-2 font-mono tabular-nums">
+                <span className={t.side === "BUY" ? "font-medium text-up" : "font-medium text-down"}>{t.side}</span>
+                <span className="text-ink2">{t.qty.toFixed(4)} {symbol.replace("USDT", "")} @ {fmtUsd(t.price, 2)}</span>
+                <span className="font-medium text-ink">{fmtUsd(t.notional, 0)}</span>
               </li>
             ))}
-            {trades.length === 0 && <li className="text-zinc-500">No trades over $50k in the last window.</li>}
+            {trades.length === 0 && <li className="text-ink3">No trades over $50k in the last window.</li>}
           </ul>
         </>
       )}

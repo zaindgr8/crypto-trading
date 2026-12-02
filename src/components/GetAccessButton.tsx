@@ -3,13 +3,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ACCESS_NOTE, useSession } from "@/lib/access";
 import SignInModal from "@/components/SignInModal";
+import { IconArrowRight } from "@/components/icons";
 
 /**
  * Get Access button — the single entry point for TradeMate.
  *
  * Real Supabase Auth now: clicking opens the sign-in box (sign-in or create
  * account). After sign-in the user is taken into the app (Dashboard) and the
- * button reads "You're in ✓". The session is a real Supabase session,
+ * button reads "You're in". The session is a real Supabase session,
  * followed live via useSession — no dummy session any more.
  */
 export default function GetAccessButton({ variant }: { variant: "nav" | "hero" | "text" }) {
@@ -32,17 +33,12 @@ export default function GetAccessButton({ variant }: { variant: "nav" | "hero" |
     if (pathname === "/") router.push("/dashboard");
   };
 
-  const label = session ? "You're in ✓" : "Get Access";
+  const label = session ? "You're in" : "Get Access";
 
   return (
     <>
       {variant === "nav" ? (
-        <button
-          type="button"
-          onClick={handleClick}
-          title={ACCESS_NOTE}
-          className="shrink-0 rounded-full bg-emerald-500 px-4 py-2 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/30 transition-all hover:-translate-y-px hover:bg-emerald-400"
-        >
+        <button type="button" onClick={handleClick} title={ACCESS_NOTE} className="btn-primary h-9 shrink-0 px-4">
           {label}
         </button>
       ) : variant === "hero" ? (
@@ -50,17 +46,19 @@ export default function GetAccessButton({ variant }: { variant: "nav" | "hero" |
           type="button"
           onClick={handleClick}
           title={ACCESS_NOTE}
-          className="rounded-xl bg-emerald-500 px-8 py-3.5 text-lg font-bold text-zinc-950 shadow-lg shadow-emerald-500/30 transition-all hover:-translate-y-px hover:bg-emerald-400"
+          className="btn-primary h-12 px-8 text-base"
         >
-          {label} →
+          {label}
+          <IconArrowRight />
         </button>
       ) : (
         <button
           type="button"
           onClick={handleClick}
-          className="text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-ink transition-colors duration-150 hover:text-ink"
         >
-          {session ? "You're in ✓ — open the Dashboard →" : "Get access to open →"}
+          {session ? "You're in — open the Dashboard" : "Get access to open"}
+          <IconArrowRight />
         </button>
       )}
 

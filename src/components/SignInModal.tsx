@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { REAL_SIGNIN_NOTE } from "@/lib/access";
+import { IconX } from "@/components/icons";
 
 /**
  * Sign-in box — real Supabase Auth (email + password), sign-in and sign-up.
@@ -13,7 +14,7 @@ import { REAL_SIGNIN_NOTE } from "@/lib/access";
  * box was cut off at the top of the screen. This box is now rendered through
  * a React portal straight into document.body, so it is positioned against
  * the real viewport: centred on desktop and mobile, max 90dvh tall with its
- * own scroll, safe margins on small screens, backdrop blur + dim, click the
+ * own scroll, safe margins on small screens, dim backdrop, click the
  * backdrop or press Esc to close, a visible X, and focus on the first field.
  */
 export default function SignInModal({
@@ -143,37 +144,35 @@ export default function SignInModal({
       role="dialog"
       aria-modal="true"
       aria-label={mode === "signup" ? "Create a TradeMate account" : "Sign in to TradeMate"}
-      className="fixed inset-0 z-[100] flex overflow-y-auto bg-black/70 p-4 backdrop-blur-sm sm:p-6"
+      className="fixed inset-0 z-[100] flex overflow-y-auto bg-black/70 p-4 sm:p-6"
       onClick={onClose}
     >
       {/* m-auto centres vertically AND lets the overlay scroll when the box is taller than the screen. */}
       <div
-        className="relative m-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-emerald-500/40 bg-zinc-900 p-6 shadow-2xl shadow-black/60"
+        className="relative m-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-card p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-lg font-bold text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white"
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg text-ink2 transition-colors duration-150 hover:bg-raised hover:text-ink"
         >
-          ✕
+          <IconX />
         </button>
 
-        <p className="inline-block rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-          Get Access — free for now
-        </p>
-        <h2 className="mt-3 pr-8 text-2xl font-black text-white">
-          {mode === "signup" ? "Create your account" : "Welcome back"}
+        <p className="meta">Free for now</p>
+        <h2 className="mt-3 pr-8 text-2xl font-medium text-ink">
+          {mode === "signup" ? "Create your account" : "Sign in"}
         </h2>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-ink2">
           {mode === "signup"
-            ? "One account unlocks every tool — Analyser, Signals, Winners, Paper Trading and more."
-            : "Sign in to unlock every TradeMate tool."}
+            ? "One account opens every tool — Analyser, Signals, Winners, Paper Trading and more."
+            : "Sign in to open every TradeMate tool."}
         </p>
 
         {!isSupabaseConfigured ? (
-          <p className="mt-5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-200">
+          <p className="mt-5 rounded-lg border border-line bg-deep p-4 text-sm leading-relaxed text-warn">
             Sign-in isn&rsquo;t connected yet — ask the site owner to add the Supabase keys in
             Vercel (Project Settings → Environment Variables).
           </p>
@@ -181,19 +180,19 @@ export default function SignInModal({
           <form onSubmit={submit} className="mt-5 flex flex-col gap-3">
             {mode === "signup" && (
               <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Name</span>
+                <span className="field-label">Name</span>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
                   autoComplete="name"
-                  className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+                  className="input"
                 />
               </label>
             )}
             <label className="block">
-              <span className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Email</span>
+              <span className="field-label">Email</span>
               <input
                 ref={emailRef}
                 type="email"
@@ -202,11 +201,11 @@ export default function SignInModal({
                 placeholder="you@example.com"
                 autoComplete="email"
                 required
-                className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+                className="input"
               />
             </label>
             <label className="block">
-              <span className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Password</span>
+              <span className="field-label">Password</span>
               <span className="relative mt-1 block">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -215,61 +214,53 @@ export default function SignInModal({
                   placeholder={mode === "signup" ? "At least 6 characters" : "Your password"}
                   autoComplete={mode === "signup" ? "new-password" : "current-password"}
                   required
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 pr-12 text-sm text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+                  className="input pr-12"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400 hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-ink2 transition-colors duration-150 hover:text-ink"
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </span>
             </label>
             {error && (
-              <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm font-medium text-red-300">
+              <p role="alert" className="rounded-lg border border-line bg-deep px-3 py-2 text-sm font-medium text-down">
                 {error}
               </p>
             )}
             {info && (
-              <p role="status" className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-200">
+              <p role="status" className="rounded-lg border border-line bg-deep px-3 py-2 text-sm font-medium text-accent-ink">
                 {info}
               </p>
             )}
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-1 rounded-xl bg-emerald-500 px-4 py-3 text-base font-bold text-zinc-950 shadow-md shadow-emerald-500/30 transition-all hover:bg-emerald-400 disabled:opacity-60"
-            >
+            <button type="submit" disabled={loading} className="btn-primary mt-1 h-12 w-full text-base">
               {loading ? "Please wait…" : mode === "signup" ? "Create account →" : "Sign in →"}
             </button>
           </form>
         )}
 
-        <p className="mt-4 text-center text-sm text-zinc-400">
+        <p className="mt-4 text-center text-sm text-ink2">
           {mode === "signup" ? (
             <>
               Already have an account?{" "}
-              <button type="button" onClick={() => switchMode("signin")} className="font-bold text-emerald-400 hover:text-emerald-300">
+              <button type="button" onClick={() => switchMode("signin")} className="font-medium text-accent-ink transition-colors duration-150 hover:text-ink">
                 Sign in
               </button>
             </>
           ) : (
             <>
               Don&rsquo;t have an account?{" "}
-              <button type="button" onClick={() => switchMode("signup")} className="font-bold text-emerald-400 hover:text-emerald-300">
+              <button type="button" onClick={() => switchMode("signup")} className="font-medium text-accent-ink transition-colors duration-150 hover:text-ink">
                 Create one
               </button>
             </>
           )}
         </p>
-        <p className="mt-3 text-center text-xs leading-relaxed text-zinc-500">{REAL_SIGNIN_NOTE}</p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-3 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-zinc-800"
-        >
+        <p className="mt-3 text-center text-xs leading-relaxed text-ink3">{REAL_SIGNIN_NOTE}</p>
+        <button type="button" onClick={onClose} className="btn-secondary mt-3 w-full">
           Cancel
         </button>
       </div>

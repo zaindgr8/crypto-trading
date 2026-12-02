@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import RequireAuth from "@/components/RequireAuth";
+import { IconChevronDown } from "@/components/icons";
 
 const STRATEGIES = [
   {
@@ -293,30 +294,30 @@ const TECHNIQUES = [
 
 function StrategyCard({ s }: { s: (typeof STRATEGIES)[number] | (typeof MORE_STRATEGIES)[number] }) {
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30 transition-all hover:border-zinc-700">
+    <article className="card">
       <div className="flex flex-wrap items-baseline gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-lg font-black text-zinc-950">{s.n}</span>
-        <h2 className="text-xl font-bold text-white">{s.name}</h2>
-        <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">{s.tag}</span>
+        <span className="font-mono text-sm tabular-nums text-ink3">{s.n.padStart(2, "0")}</span>
+        <h2 className="text-xl font-medium text-ink">{s.name}</h2>
+        <span className="meta">{s.tag}</span>
       </div>
       <div className="mt-4 grid gap-2 text-sm sm:grid-cols-5">
-        <p><span className="text-zinc-500">Best for:</span> <b className="text-zinc-200">{s.coins}</b></p>
-        <p><span className="text-zinc-500">Timeframe:</span> <b className="text-zinc-200">{s.timeframe}</b></p>
-        <p><span className="text-zinc-500">Hold:</span> <b className="text-zinc-200">{s.hold}</b></p>
-        <p><span className="text-zinc-500">Target R:R:</span> <b className="text-zinc-200">{s.rr}</b></p>
-        <p><span className="text-zinc-500">Win rate:</span> <b className="text-zinc-200">{s.win}</b></p>
+        <p><span className="text-ink3">Best for:</span> <span className="font-medium text-ink">{s.coins}</span></p>
+        <p><span className="text-ink3">Timeframe:</span> <span className="font-medium text-ink">{s.timeframe}</span></p>
+        <p><span className="text-ink3">Hold:</span> <span className="font-medium text-ink">{s.hold}</span></p>
+        <p><span className="text-ink3">Target R:R:</span> <span className="font-mono text-sm tabular-nums font-medium text-ink">{s.rr}</span></p>
+        <p><span className="text-ink3">Win rate:</span> <span className="font-medium text-ink">{s.win}</span></p>
       </div>
-      <h3 className="mt-5 font-bold text-white">How it works</h3>
-      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-zinc-300">
+      <h3 className="mt-5 font-medium text-ink">How it works</h3>
+      <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink2">
         {s.how.map((h) => (
           <li key={h}>{h}</li>
         ))}
       </ul>
-      <p className="mt-4 text-sm leading-relaxed text-zinc-300"><b className="text-white">Why it wins:</b> {s.why}</p>
-      <p className="mt-2 text-sm leading-relaxed text-zinc-300"><b className="text-white">Risk:</b> {s.risk}</p>
+      <p className="mt-4 text-sm leading-relaxed text-ink2"><span className="font-medium text-ink">Why it wins:</span> {s.why}</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink2"><span className="font-medium text-ink">Risk:</span> {s.risk}</p>
       {"warning" in s && s.warning && (
-        <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm font-semibold text-amber-200">
-          Warning: scalping is deliberately NOT in the Top 3 — fees, noise and stress kill most scalpers. Highest effort, lowest assurance.
+        <p className="mt-3 rounded-xl border border-line bg-raised p-3 text-sm leading-relaxed text-ink2">
+          <span className="font-medium text-warn">Warning:</span> scalping is deliberately NOT in the Top 3 — fees, noise and stress kill most scalpers. Highest effort, lowest assurance.
         </p>
       )}
     </article>
@@ -325,13 +326,13 @@ function StrategyCard({ s }: { s: (typeof STRATEGIES)[number] | (typeof MORE_STR
 
 function StrategiesPageInner() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-3xl font-black text-white">Strategies</h1>
-      <p className="mt-1 max-w-3xl text-zinc-400">
+    <div className="container-app py-8">
+      <h1 className="page-title">Strategies</h1>
+      <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-ink2">
         The Top 3 approaches TradeMate is built on — chosen for win probability, risk/reward, and surviving crypto&apos;s
         24/7 volatility. Scalping is deliberately not in the Top 3: fees, noise and stress kill most scalpers.
       </p>
-      <p className="mt-2 max-w-3xl text-sm text-zinc-500">
+      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink2">
         All 12 original strategies are on this page. The Top 3 stay prominent below; the other 9 are in the
         &ldquo;More Strategies&rdquo; section underneath. Every rule is UNTESTED — nothing here has been backtested
         yet, and nothing is financial advice. Where a source states no figure, the card says &ldquo;not stated&rdquo;.
@@ -343,12 +344,15 @@ function StrategiesPageInner() {
         ))}
       </div>
 
-      <details className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30">
-        <summary className="cursor-pointer text-xl font-bold text-white">
-          More Strategies — the other 9 of the original 12
-          <span className="mt-1 block text-sm font-normal text-zinc-400">
-            Same card format. Click to expand. Nothing invented — where the plan or Bible states no figure, the card says &ldquo;not stated&rdquo;.
+      <details className="card mt-8">
+        <summary className="flex cursor-pointer list-none items-start justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="section-title block">More Strategies — the other 9 of the original 12</span>
+            <span className="mt-1 block text-sm leading-relaxed text-ink2">
+              Same card format. Click to expand. Nothing invented — where the plan or Bible states no figure, the card says &ldquo;not stated&rdquo;.
+            </span>
           </span>
+          <IconChevronDown className="mt-1 text-ink3" />
         </summary>
         <div className="mt-6 space-y-6">
           {MORE_STRATEGIES.map((s) => (
@@ -357,27 +361,27 @@ function StrategiesPageInner() {
         </div>
       </details>
 
-      <section className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30">
-        <h2 className="text-xl font-bold text-white">Six Core Skills — master these first</h2>
-        <p className="mt-1 text-sm text-zinc-400">
+      <section className="card mt-8">
+        <h2 className="section-title">Six Core Skills — master these first</h2>
+        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink2">
           From the resources file (crypto-trading-resources.md, core curriculum). These six skills underpin all 12
           strategies — a strategy without them is a guess.
         </p>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {SKILLS.map((s) => (
-            <div key={s.name} className="rounded-xl bg-zinc-950 p-4">
-              <h3 className="font-bold text-white">{s.name}</h3>
-              <p className="mt-1 text-sm text-emerald-300">{s.line}</p>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-400">{s.master}</p>
+            <div key={s.name} className="rounded-xl border border-line bg-raised p-4">
+              <h3 className="font-medium text-ink">{s.name}</h3>
+              <p className="mt-1 text-sm font-medium text-accent-ink">{s.line}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink2">{s.master}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30">
-        <h2 className="text-xl font-bold text-white">8 Techniques / Edges</h2>
-        <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-200">
-          <p className="font-bold">These are NOT secret hacks that guarantee profits.</p>
+      <section className="card mt-6">
+        <h2 className="section-title">8 Techniques / Edges</h2>
+        <div className="honesty mt-3">
+          <p><strong>These are NOT secret hacks that guarantee profits.</strong></p>
           <p className="mt-1">
             Every technique below is a filter or a confirmation layer from the resources file — each one can veto a
             trade, none of them predicts price, and every one of them is UNTESTED on our coins and timeframes until it
@@ -386,39 +390,39 @@ function StrategiesPageInner() {
         </div>
         <div className="mt-4 space-y-3">
           {TECHNIQUES.map((t) => (
-            <div key={t.name} className="rounded-xl bg-zinc-950 p-4">
-              <h3 className="font-bold text-white">{t.name}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-zinc-300">{t.text}</p>
+            <div key={t.name} className="rounded-xl border border-line bg-raised p-4">
+              <h3 className="font-medium text-ink">{t.name}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-ink2">{t.text}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30 transition-all hover:border-zinc-700">
-        <h2 className="text-xl font-bold text-white">What is paper trading?</h2>
-        <p className="mt-3 text-sm leading-relaxed text-zinc-300">
+      <section className="card mt-8">
+        <h2 className="section-title">What is paper trading?</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-ink2">
           Paper trading is trading with virtual money on real live market data. You get $10,000 virtual USDT. Prices,
           candles, volume and funding are real from Binance. You place buys and sells, and TradeMate tracks P&amp;L, win
           rate, drawdown and fees exactly like real trading — but you lose $0.
         </p>
-        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-zinc-300">
-          <li><b className="text-white">Why it matters:</b> it proves a strategy works before risking money, trains discipline without emotion, and lets us tune the bot — if a strategy loses in paper, we fix it, we don&apos;t lose real cash.</li>
-          <li><b className="text-white">What it does not prove:</b> slippage in a real crash, exchange downtime, API lag — and your own emotions with real money. Paper is 80% of the test; live with tiny size is the last 20%.</li>
-          <li><b className="text-white">Paper → live rule:</b> only go live after a strategy is profitable in paper for 30+ days, with max drawdown under 10%, and then start with small real size.</li>
+        <ul className="mt-3 max-w-3xl list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink2">
+          <li><span className="font-medium text-ink">Why it matters:</span> it proves a strategy works before risking money, trains discipline without emotion, and lets us tune the bot — if a strategy loses in paper, we fix it, we don&apos;t lose real cash.</li>
+          <li><span className="font-medium text-ink">What it does not prove:</span> slippage in a real crash, exchange downtime, API lag — and your own emotions with real money. Paper is 80% of the test; live with tiny size is the last 20%.</li>
+          <li><span className="font-medium text-ink">Paper → live rule:</span> only go live after a strategy is profitable in paper for 30+ days, with max drawdown under 10%, and then start with small real size.</li>
         </ul>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/analyser" className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400">Analyse a coin →</Link>
-          <Link href="/paper" className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-zinc-800">Try paper trading</Link>
-          <Link href="/learn" className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-zinc-800">Learn the system →</Link>
+          <Link href="/analyser" className="btn-primary">Analyse a coin →</Link>
+          <Link href="/paper" className="btn-secondary">Try paper trading</Link>
+          <Link href="/learn" className="btn-secondary">Learn the system →</Link>
         </div>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30 transition-all hover:border-zinc-700">
-        <h2 className="text-xl font-bold text-white">What we are not leading with</h2>
-        <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-zinc-300">
-          <li><b className="text-white">Pure scalping (1m/5m):</b> highest effort, lowest assurance, fees kill it.</li>
-          <li><b className="text-white">News-only trading:</b> too fast, too noisy, impossible to automate reliably.</li>
-          <li><b className="text-white">High leverage:</b> banned in v1. Spot only to start — 2–3x only after paper proves it.</li>
+      <section className="card mt-6">
+        <h2 className="section-title">What we are not leading with</h2>
+        <ul className="mt-3 max-w-3xl list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink2">
+          <li><span className="font-medium text-ink">Pure scalping (1m/5m):</span> highest effort, lowest assurance, fees kill it.</li>
+          <li><span className="font-medium text-ink">News-only trading:</span> too fast, too noisy, impossible to automate reliably.</li>
+          <li><span className="font-medium text-ink">High leverage:</span> banned in v1. Spot only to start — 2–3x only after paper proves it.</li>
         </ul>
       </section>
       <div className="h-8" />

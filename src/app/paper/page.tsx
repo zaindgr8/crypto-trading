@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import RequireAuth from "@/components/RequireAuth";
 import TradingViewChart from "@/components/TradingViewChart";
 import Link from "next/link";
+import { IconAlert, IconCheck, IconEye, IconInfo, IconRefresh } from "@/components/icons";
 import { useLiveTickers, fetchFunding } from "@/lib/live";
 import {
   COINS,
@@ -101,12 +102,12 @@ function futuresCloseDraft(next: PaperState, pos: PaperFuturesPosition, price: n
 
 function directionPill(d: string) {
   const map: Record<string, string> = {
-    Long: "bg-emerald-500 text-zinc-950",
-    Short: "bg-red-500 text-white",
-    Range: "bg-amber-400 text-zinc-950",
-    Watch: "bg-zinc-700 text-zinc-200",
+    Long: "text-up",
+    Short: "text-down",
+    Range: "text-warn",
+    Watch: "text-ink3",
   };
-  return `rounded-full px-2.5 py-1 text-xs font-bold ${map[d] ?? "bg-zinc-700 text-zinc-200"}`;
+  return `font-mono text-xs font-medium tabular-nums ${map[d] ?? "text-ink3"}`;
 }
 
 function PaperPageInner() {
@@ -228,10 +229,10 @@ function PaperPageInner() {
       if (!price) continue;
       if (h.stop && price <= h.stop) {
         const m = spotSellDraft(next, sym, h.qty, price, "stop");
-        if (m) { msgs.push(`🛑 Stop hit on ${sym.replace("USDT", "")} — ${m}`); changed = true; }
+        if (m) { msgs.push(`Stop hit on ${sym.replace("USDT", "")} — ${m}`); changed = true; }
       } else if (h.target && price >= h.target) {
         const m = spotSellDraft(next, sym, h.qty, price, "target");
-        if (m) { msgs.push(`🎯 Target hit on ${sym.replace("USDT", "")} — ${m}`); changed = true; }
+        if (m) { msgs.push(`Target hit on ${sym.replace("USDT", "")} — ${m}`); changed = true; }
       }
     }
     for (const pos of cur.futures) {
@@ -241,10 +242,10 @@ function PaperPageInner() {
       const targetHit = pos.target !== null && ((pos.side === "LONG" && price >= pos.target) || (pos.side === "SHORT" && price <= pos.target));
       if (stopHit) {
         const m = futuresCloseDraft(next, pos, price, "stop");
-        if (m) { msgs.push(`🛑 Stop hit — ${m}`); changed = true; }
+        if (m) { msgs.push(`Stop hit — ${m}`); changed = true; }
       } else if (targetHit) {
         const m = futuresCloseDraft(next, pos, price, "target");
-        if (m) { msgs.push(`🎯 Target hit — ${m}`); changed = true; }
+        if (m) { msgs.push(`Target hit — ${m}`); changed = true; }
       }
     }
     if (changed) {
@@ -502,7 +503,7 @@ function PaperPageInner() {
   // fresh uid each time), the only confirmation was the `msg` banner rendered
   // near the TOP of the page while the button sits at the bottom, and the
   // watchlist section only appeared below the fold with no scroll to it.
-  // Fixed: one entry per coin, the button flips to "✓ Watching", the section
+  // Fixed: one entry per coin, the button flips to "Watching", the section
   // is always visible, and the page scrolls to it on add.
   function addToWatchlist(s: Signal) {
     if (isSymbolWatched(watchlist, s.symbol)) {
@@ -576,112 +577,103 @@ function PaperPageInner() {
   const areaPoints = `0,100 ${linePoints} 100,100`;
 
   // --- Allocation ---
-  const alloc: { label: string; value: number; color: string }[] = [{ label: "Cash (free to trade)", value: state.cash, color: "bg-zinc-500" }];
-  const allocColors = ["bg-emerald-500", "bg-teal-400", "bg-lime-400", "bg-cyan-400", "bg-green-400", "bg-emerald-300", "bg-amber-400", "bg-orange-400", "bg-sky-400", "bg-violet-400"];
-  let ci = 0;
+  const alloc: { label: string; value: number; color: string }[] = [{ label: "Cash (free to trade)", value: state.cash, color: "bg-ink/20" }];
   for (const [sym, h] of Object.entries(state.holdings)) {
-    alloc.push({ label: `${sym.replace("USDT", "")} — you own`, value: h.qty * (prices[sym] ?? 0), color: allocColors[ci++ % allocColors.length] });
+    alloc.push({ label: `${sym.replace("USDT", "")} — you own`, value: h.qty * (prices[sym] ?? 0), color: "bg-ink/20" });
   }
   for (const p of state.futures) {
-    alloc.push({ label: `${p.symbol.replace("USDT", "")} ${p.side} ${p.leverage}x (margin + P&L)`, value: Math.max(0, p.margin + futuresPnl(p, prices[p.symbol] ?? p.entryPrice)), color: "bg-red-400" });
+    alloc.push({ label: `${p.symbol.replace("USDT", "")} ${p.side} ${p.leverage}x (margin + P&L)`, value: Math.max(0, p.margin + futuresPnl(p, prices[p.symbol] ?? p.entryPrice)), color: "bg-ink/20" });
   }
   const allocTotal = alloc.reduce((a, x) => a + x.value, 0);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-3xl font-black text-white">Paper Trading</h1>
+    <div className="container-app py-8">
+      <h1 className="page-title">Paper Trading</h1>
       <p className="mt-2 text-sm">
-        <Link href="/dashboard" className="font-bold text-emerald-400 hover:underline">View live dashboard →</Link>
-        <span className="text-zinc-500"> — track your portfolio, leaders and every strategy in real time.</span>
+        <Link href="/dashboard" className="font-medium text-accent-ink hover:underline">View live dashboard →</Link>
+        <span className="text-ink3"> — track your portfolio, leaders and every strategy in real time.</span>
       </p>
-      <p className="mt-1 text-zinc-400">
+      <p className="mt-1 text-ink2">
         Virtual $10,000 USDT, real live prices. Spot and paper futures, with stops, targets and live P&L. No real
         money, no live trading. Prove a strategy for 30+ days before risking a dollar. Paper fee: 0.1% per trade.
       </p>
 
-      <p className="mt-3 text-xs">
-        <span className={`rounded-full px-2.5 py-1 font-bold ${liveStatus === "LIVE" ? "bg-emerald-500/15 text-emerald-300" : liveStatus === "RECONNECTING" ? "bg-amber-500/15 text-amber-300" : "bg-red-500/15 text-red-300"}`}>
-          {liveStatus === "LIVE" ? "● LIVE — prices streaming, portfolio re-values live" : liveStatus === "RECONNECTING" ? "◐ RECONNECTING — polling every 8s" : "○ OFFLINE"}
-        </span>
+      <p className="live-line mt-3">
+        <span className={liveStatus === "LIVE" ? "live-dot" : liveStatus === "RECONNECTING" ? "live-dot-warn" : "live-dot-down"} />
+        {liveStatus === "LIVE" ? "Live — prices streaming, portfolio re-values live" : liveStatus === "RECONNECTING" ? "Reconnecting — polling every 8s" : "Offline"}
       </p>
 
       {/* Results — dashboard-style strip, first thing under the header */}
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {[
-          { label: "Portfolio value (live)", value: fmtUsd(value), sub: "Cash + what you own + futures margin & P&L", tone: "text-white" },
-          { label: "Cash — free to trade", value: fmtUsd(state.cash), sub: "Margin for futures is already set aside", tone: "text-white" },
-          { label: "Invested", value: fmtUsd(invested), sub: `Spot ${fmtUsd(spotValue)} · Futures margin ${fmtUsd(marginUsed)}`, tone: "text-white" },
-          { label: "Total P&L", value: `${pnl >= 0 ? "+" : ""}${fmtUsd(pnl)} (${fmtPct(pnlPct)})`, sub: `Realised ${fmtUsd(state.realisedPnl)} · started at ${fmtUsd(STARTING_CASH)}`, tone: pnl >= 0 ? "text-emerald-400" : "text-red-400" },
-          { label: "Today's P&L", value: `${todayPnl >= 0 ? "+" : ""}${fmtUsd(todayPnl)}`, sub: "Since midnight, live — resets daily", tone: todayPnl >= 0 ? "text-emerald-400" : "text-red-400" },
-          { label: "Open positions", value: String(openPositions), sub: `${Object.keys(state.holdings).length} spot · ${state.futures.length} futures`, tone: "text-white" },
-          { label: "Unrealised P&L — you're up/down", value: `${unreal >= 0 ? "+" : ""}${fmtUsd(unreal)} (${fmtPct(unrealPct)})`, sub: "Open positions only — changes every second with price", tone: unreal >= 0 ? "text-emerald-400" : "text-red-400" },
-          { label: "Margin used (futures)", value: fmtUsd(marginUsed), sub: state.futures.length === 0 ? "No open futures positions" : `${state.futures.length} open futures position(s)`, tone: "text-white" },
+          { label: "Portfolio value (live)", value: fmtUsd(value), sub: "Cash + what you own + futures margin & P&L", tone: "text-ink" },
+          { label: "Cash — free to trade", value: fmtUsd(state.cash), sub: "Margin for futures is already set aside", tone: "text-ink" },
+          { label: "Invested", value: fmtUsd(invested), sub: `Spot ${fmtUsd(spotValue)} · Futures margin ${fmtUsd(marginUsed)}`, tone: "text-ink" },
+          { label: "Total P&L", value: `${pnl >= 0 ? "+" : ""}${fmtUsd(pnl)} (${fmtPct(pnlPct)})`, sub: `Realised ${fmtUsd(state.realisedPnl)} · started at ${fmtUsd(STARTING_CASH)}`, tone: pnl >= 0 ? "text-up" : "text-down" },
+          { label: "Today's P&L", value: `${todayPnl >= 0 ? "+" : ""}${fmtUsd(todayPnl)}`, sub: "Since midnight, live — resets daily", tone: todayPnl >= 0 ? "text-up" : "text-down" },
+          { label: "Open positions", value: String(openPositions), sub: `${Object.keys(state.holdings).length} spot · ${state.futures.length} futures`, tone: "text-ink" },
+          { label: "Unrealised P&L", value: `${unreal >= 0 ? "+" : ""}${fmtUsd(unreal)} (${fmtPct(unrealPct)})`, sub: "Open positions only — changes every second with price", tone: unreal >= 0 ? "text-up" : "text-down" },
+          { label: "Margin used (futures)", value: fmtUsd(marginUsed), sub: state.futures.length === 0 ? "No open futures positions" : `${state.futures.length} open futures position(s)`, tone: "text-ink" },
         ].map((s) => (
-          <div key={s.label} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 shadow-md shadow-black/30">
-            <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{s.label}</p>
-            <p className={`mt-1 text-xl font-black ${s.tone}`}>{s.value}</p>
-            <p className="mt-0.5 text-xs text-zinc-500">{s.sub}</p>
+          <div key={s.label} className="card p-4">
+            <p className="stat-label">{s.label}</p>
+            <p className={`stat-value ${s.tone}`}>{s.value}</p>
+            <p className="stat-sub">{s.sub}</p>
           </div>
         ))}
       </div>
 
-      {msg && <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{msg}</p>}
+      {msg && (<div className="card-compact mt-4 flex items-start gap-2 text-sm text-ink2"><IconInfo className="mt-0.5" /><p>{msg}</p></div>)}
 
       {/* Honesty banner */}
-      <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-200 shadow-md shadow-black/30">
-        <p className="font-bold">PAPER / EDUCATIONAL ONLY — NOT financial advice. No real money, no API keys, no backend.</p>
+      <div className="honesty mt-4">
+        <p><strong>Paper / educational only — not financial advice.</strong> No real money, no API keys, no backend.</p>
         <p className="mt-1">
-          Everything here is simulated and saved in this browser only. Suggestions are <b>UNTESTED</b> — never a
+          Everything here is simulated and saved in this browser only. Suggestions are <strong>untested</strong> — never a
           guarantee. Futures here are paper-only: no funding fees are charged, and the liquidation price is a rough
           estimate. Leverage is never recommended.
         </p>
       </div>
 
       {/* How paper trading works — collapsible, now below the results */}
-      <details open className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-        <summary className="cursor-pointer font-bold text-white">
-          How paper trading works <span className="font-normal text-zinc-500">(tap to hide / show)</span>
+      <details open className="card mt-6">
+        <summary className="cursor-pointer font-medium text-ink">
+          How paper trading works <span className="meta">(tap to hide / show)</span>
         </summary>
-        <ol className="mt-3 grid gap-3 text-sm text-zinc-300 sm:grid-cols-2 lg:grid-cols-4">
-          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">1. Pick a coin</b> — the chart and order form follow it. Prices are live from Binance.</li>
-          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">2. Place a paper trade</b> — Spot if you want to own the coin, Futures (paper) to long or short it. Set a stop and a target.</li>
-          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">3. Watch it live</b> — your value, P&L and equity curve update as prices move. Stops and targets auto-close the position.</li>
-          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">4. Learn, don&apos;t chase</b> — a stop is your safety net. If the stop hits, you lose only what the preview said — nothing more.</li>
+        <ol className="mt-3 grid gap-3 text-sm text-ink2 sm:grid-cols-2 lg:grid-cols-4">
+          <li className="rounded-xl border border-line bg-deep p-3"><span className="font-medium text-accent-ink">1. Pick a coin</span> — the chart and order form follow it. Prices are live from Binance.</li>
+          <li className="rounded-xl border border-line bg-deep p-3"><span className="font-medium text-accent-ink">2. Place a paper trade</span> — Spot if you want to own the coin, Futures (paper) to long or short it. Set a stop and a target.</li>
+          <li className="rounded-xl border border-line bg-deep p-3"><span className="font-medium text-accent-ink">3. Watch it live</span> — your value, P&L and equity curve update as prices move. Stops and targets auto-close the position.</li>
+          <li className="rounded-xl border border-line bg-deep p-3"><span className="font-medium text-accent-ink">4. Learn, don&apos;t chase</span> — a stop is your safety net. If the stop hits, you lose only what the preview said — nothing more.</li>
         </ol>
       </details>
 
       {/* Equity curve + allocation */}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-          <h2 className="font-bold text-white">Your money over time</h2>
+        <div className="card">
+          <h2 className="section-title">Your money over time</h2>
           {hist.length < 2 ? (
-            <p className="mt-2 text-sm text-zinc-500">No trades yet — your chart grows as you trade. Starting value $10,000.</p>
+            <p className="mt-2 text-sm text-ink3">No trades yet — your chart grows as you trade. Starting value $10,000.</p>
           ) : (
             <>
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="mt-3 h-36 w-full">
-                <defs>
-                  <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <polygon points={areaPoints} fill="url(#eqFill)" />
+                <polygon points={areaPoints} fill="#10b981" fillOpacity="0.08" />
                 <polyline points={linePoints} fill="none" stroke="#10b981" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
               </svg>
-              <p className="mt-1 flex justify-between text-xs text-zinc-500">
+              <p className="meta mt-1 flex justify-between">
                 <span>Start {fmtUsd(hist[0]?.value ?? STARTING_CASH)}</span>
                 <span>Now {fmtUsd(value)}</span>
               </p>
             </>
           )}
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="meta mt-1">
             Range {fmtUsd(minV)} – {fmtUsd(maxV)} · {hist.length} recorded point(s) · a new point is saved every 30s while you hold, and on every trade.
           </p>
         </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-          <h2 className="font-bold text-white">Where your money is</h2>
+        <div className="card">
+          <h2 className="section-title">Where your money is</h2>
           {allocTotal <= 0 ? (
-            <p className="mt-2 text-sm text-zinc-500">All cash — buy something above to see your allocation.</p>
+            <p className="mt-2 text-sm text-ink3">All cash — buy something above to see your allocation.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {alloc.map((a) => {
@@ -689,18 +681,18 @@ function PaperPageInner() {
                 return (
                   <li key={a.label}>
                     <div className="flex justify-between text-sm">
-                      <span className="text-zinc-300">{a.label}</span>
-                      <span className="font-bold text-white">{fmtUsd(a.value)} <span className="font-normal text-zinc-500">({pct.toFixed(1)}%)</span></span>
+                      <span className="text-ink2">{a.label}</span>
+                      <span className="figure">{fmtUsd(a.value)} <span className="meta">({pct.toFixed(1)}%)</span></span>
                     </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-zinc-800">
-                      <div className={`h-full rounded-full ${a.color}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+                    <div className="mt-1 h-2 overflow-hidden rounded bg-raised">
+                      <div className={`h-full rounded ${a.color}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
                     </div>
                   </li>
                 );
               })}
             </ul>
           )}
-          <p className="mt-3 text-xs text-zinc-500">Bars are shares of your live portfolio value ({fmtUsd(value)}). Futures show margin + live P&L, not the full notional.</p>
+          <p className="meta mt-3">Bars are shares of your live portfolio value ({fmtUsd(value)}). Futures show margin + live P&L, not the full notional.</p>
         </div>
       </div>
 
@@ -714,19 +706,19 @@ function PaperPageInner() {
                 <button
                   key={c.symbol}
                   onClick={() => setSelSymbol(c.symbol)}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-bold transition-all ${
+                  className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors duration-150 ${
                     selSymbol === c.symbol
-                      ? "border-emerald-400 bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/30"
-                      : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:text-white"
+                      ? "border-line bg-raised text-ink ring-1 ring-line"
+                      : "border-line bg-card text-ink2 hover:bg-raised hover:text-ink"
                   }`}
                 >
-                  {c.base} <span className="font-normal opacity-80">{p ? fmtUsd(p, priceDigits(p)) : "…"}</span>
+                  {c.base} <span className="font-mono tabular-nums text-ink3">{p ? fmtUsd(p, priceDigits(p)) : "…"}</span>
                 </button>
               );
             })}
           </div>
           <TradingViewChart symbol={selSymbol} />
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="meta mt-2">
             {selCoin.name} ({selCoin.base}/USDT) · live price {selPrice ? fmtP(selPrice) : "loading…"}
             {selHolding ? ` · you own ${selHolding.qty.toFixed(6)} ${selCoin.base} (avg cost ${fmtUsd(selHolding.avgCost)})` : " · you own none yet"}
             {selFutures.length > 0 ? ` · ${selFutures.length} open paper futures position(s)` : ""}
@@ -734,33 +726,33 @@ function PaperPageInner() {
         </div>
 
         {/* Order form */}
-        <div ref={formRef} className="scroll-mt-24 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30 lg:col-span-2">
+        <div ref={formRef} className="card scroll-mt-24 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold text-white">Place a paper trade</h2>
-            <button onClick={reset} className="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-500/10">
+            <h2 className="section-title">Place a paper trade</h2>
+            <button onClick={reset} className="btn-danger h-8 px-3 text-xs">
               Reset portfolio
             </button>
           </div>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-ink2">
             {selCoin.name} ({selCoin.base}/USDT) · live {selPrice ? fmtP(selPrice) : "loading…"}
           </p>
 
           {/* Spot / Futures switch */}
-          <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-zinc-950 p-1">
+          <div className="segmented mt-4">
             <button
               onClick={() => setMode("spot")}
-              className={`rounded-lg px-3 py-2 text-sm font-bold transition-all ${mode === "spot" ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:bg-zinc-800"}`}
+              className={mode === "spot" ? "segmented-btn-active flex-1" : "segmented-btn flex-1"}
             >
-              Spot — you own it
+              Spot
             </button>
             <button
               onClick={() => setMode("futures")}
-              className={`rounded-lg px-3 py-2 text-sm font-bold transition-all ${mode === "futures" ? "bg-amber-400 text-zinc-950" : "text-zinc-300 hover:bg-zinc-800"}`}
+              className={mode === "futures" ? "segmented-btn-active flex-1" : "segmented-btn flex-1"}
             >
-              Futures — Long / Short
+              Futures
             </button>
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs text-ink3">
             {mode === "spot"
               ? "Spot: you buy the coin and hold it. You can only profit when the price goes up."
               : "Futures (paper only): you bet on the direction without owning the coin. Long wins if price rises, Short wins if price falls. Simulated — no funding fees, no real liquidation."}
@@ -770,36 +762,40 @@ function PaperPageInner() {
           <div className="mt-4 grid grid-cols-2 gap-2">
             {mode === "spot" ? (
               <>
-                <button onClick={() => setSpotSide("BUY")} className={`rounded-xl px-3 py-2.5 text-sm font-bold transition-all ${spotSide === "BUY" ? "bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/30" : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"}`}>Buy — price goes up</button>
-                <button onClick={() => setSpotSide("SELL")} className={`rounded-xl px-3 py-2.5 text-sm font-bold transition-all ${spotSide === "SELL" ? "bg-red-500 text-white shadow-md shadow-red-500/30" : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"}`}>Sell — take profits / exit</button>
+                <button onClick={() => setSpotSide("BUY")} className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${spotSide === "BUY" ? "bg-accent text-zinc-950" : "border border-line bg-card text-ink2 hover:bg-raised hover:text-ink"}`}>Buy</button>
+                <button onClick={() => setSpotSide("SELL")} className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${spotSide === "SELL" ? "bg-down text-white" : "border border-line bg-card text-ink2 hover:bg-raised hover:text-ink"}`}>Sell</button>
               </>
             ) : (
               <>
-                <button onClick={() => setFutSide("LONG")} className={`rounded-xl px-3 py-2.5 text-sm font-bold transition-all ${futSide === "LONG" ? "bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/30" : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"}`}>Long — price goes up</button>
-                <button onClick={() => setFutSide("SHORT")} className={`rounded-xl px-3 py-2.5 text-sm font-bold transition-all ${futSide === "SHORT" ? "bg-red-500 text-white shadow-md shadow-red-500/30" : "border border-zinc-700 text-zinc-300 hover:bg-zinc-800"}`}>Short — price goes down</button>
+                <button onClick={() => setFutSide("LONG")} className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${futSide === "LONG" ? "bg-accent text-zinc-950" : "border border-line bg-card text-ink2 hover:bg-raised hover:text-ink"}`}>Long</button>
+                <button onClick={() => setFutSide("SHORT")} className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${futSide === "SHORT" ? "bg-down text-white" : "border border-line bg-card text-ink2 hover:bg-raised hover:text-ink"}`}>Short</button>
               </>
             )}
           </div>
+          <p className="mt-2 text-xs text-ink3">
+            {mode === "spot" ? "Buy — price goes up. Sell — take profits or exit." : "Long — price goes up. Short — price goes down."}
+          </p>
 
           {/* Leverage (futures only) */}
           {mode === "futures" && (
             <div className="mt-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Leverage</p>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <p className="field-label">Leverage</p>
+              <div className="segmented mt-2 w-fit flex-wrap">
                 {LEVELS.map((l) => (
                   <button
                     key={l}
                     onClick={() => setLev(l)}
-                    className={`rounded-lg border px-3 py-1.5 text-sm font-bold transition-all ${lev === l ? "border-amber-400 bg-amber-400 text-zinc-950" : "border-zinc-700 text-zinc-300 hover:bg-zinc-800"}`}
+                    className={lev === l ? "segmented-btn-active" : "segmented-btn"}
                   >
                     {l}x
                   </button>
                 ))}
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+              <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-ink3">
+                {lev !== 1 && <IconAlert className="mt-0.5 shrink-0 text-warn" />}
                 {lev === 1
                   ? "1x is the house rule — no leverage in v1. Your $ risk is the same as spot; only the direction is different."
-                  : `⚠️ ${lev}x is paper-only, higher risk, and never recommended. It multiplies gains AND losses — a ${lev === 2 ? "50" : lev === 3 ? "33" : lev === 5 ? "20" : "10"}% move against you wipes the margin. Keep it at 1x.`}
+                  : `${lev}x is paper-only, higher risk, and never recommended. It multiplies gains AND losses — a ${lev === 2 ? "50" : lev === 3 ? "33" : lev === 5 ? "20" : "10"}% move against you wipes the margin. Keep it at 1x.`}
               </p>
             </div>
           )}
@@ -807,10 +803,10 @@ function PaperPageInner() {
           {/* Amount */}
           <div className="mt-4">
             <div className="flex items-center justify-between">
-              <label htmlFor="paper-amount" className="text-xs font-bold uppercase tracking-wide text-zinc-500">Amount</label>
-              <div className="flex gap-1 rounded-lg bg-zinc-950 p-0.5 text-xs font-bold">
-                <button onClick={() => setAmtMode("usd")} className={`rounded-md px-2 py-1 ${amtMode === "usd" ? "bg-zinc-700 text-white" : "text-zinc-400"}`}>$ USDT</button>
-                <button onClick={() => setAmtMode("qty")} className={`rounded-md px-2 py-1 ${amtMode === "qty" ? "bg-zinc-700 text-white" : "text-zinc-400"}`}>{selCoin.base} qty</button>
+              <label htmlFor="paper-amount" className="field-label">Amount</label>
+              <div className="segmented">
+                <button onClick={() => setAmtMode("usd")} className={amtMode === "usd" ? "segmented-btn-active" : "segmented-btn"}>$ USDT</button>
+                <button onClick={() => setAmtMode("qty")} className={amtMode === "qty" ? "segmented-btn-active" : "segmented-btn"}>{selCoin.base} qty</button>
               </div>
             </div>
             <input
@@ -819,9 +815,9 @@ function PaperPageInner() {
               placeholder={amtMode === "usd" ? "Amount in USDT (e.g. 500)" : `Amount in ${selCoin.base}`}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-emerald-500 focus:outline-none"
+              className="input mt-2 font-mono tabular-nums"
             />
-            <div className="mt-2 flex gap-2 text-xs">
+            <div className="segmented mt-2 w-fit">
               {[25, 50, 100].map((pct) => (
                 <button
                   key={pct}
@@ -829,73 +825,73 @@ function PaperPageInner() {
                     setAmtMode("usd");
                     setAmount(String(Math.max(0, Math.floor((maxUsd * pct) / 100))));
                   }}
-                  className="rounded-lg border border-zinc-700 px-2.5 py-1 font-bold text-zinc-300 hover:bg-zinc-800"
+                  className="segmented-btn"
                 >
                   {pct === 100 ? "Max" : `${pct}%`}
                 </button>
               ))}
-              <span className="self-center text-zinc-500">of what you can afford ({fmtUsd(Math.max(0, maxUsd))})</span>
             </div>
+            <p className="meta mt-2">Of what you can afford ({fmtUsd(Math.max(0, maxUsd))})</p>
           </div>
 
           {/* Stop / target */}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor="paper-stop" className="text-xs font-bold uppercase tracking-wide text-zinc-500">Stop-loss (optional)</label>
+              <label htmlFor="paper-stop" className="field-label">Stop-loss (optional)</label>
               <input
                 id="paper-stop"
                 inputMode="decimal"
                 placeholder={selPrice ? fmtP(selPrice) : "Price"}
                 value={stopIn}
                 onChange={(e) => setStopIn(e.target.value)}
-                className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-emerald-500 focus:outline-none"
+                className="input mt-2 font-mono tabular-nums"
               />
             </div>
             <div>
-              <label htmlFor="paper-target" className="text-xs font-bold uppercase tracking-wide text-zinc-500">Target (optional)</label>
+              <label htmlFor="paper-target" className="field-label">Target (optional)</label>
               <input
                 id="paper-target"
                 inputMode="decimal"
                 placeholder={selPrice ? fmtP(selPrice) : "Price"}
                 value={targetIn}
                 onChange={(e) => setTargetIn(e.target.value)}
-                className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-emerald-500 focus:outline-none"
+                className="input mt-2 font-mono tabular-nums"
               />
             </div>
           </div>
-          <p className="mt-1.5 text-xs text-zinc-500">
+          <p className="mt-1.5 text-xs text-ink3">
             Stops and targets are saved on the position and auto-close it live when the price hits them — that is the
             safety net. No stop = your whole position is at risk.
           </p>
 
           {/* Preview */}
           {notional > 0 && selPrice > 0 && (
-            <div className="mt-4 rounded-xl bg-zinc-950 p-3 text-sm">
-              <p className="font-bold text-white">Before you confirm</p>
-              <dl className="mt-2 space-y-1 text-zinc-300">
-                <div className="flex justify-between"><dt>Live price</dt><dd className="font-bold text-white">{fmtP(selPrice)}</dd></div>
-                <div className="flex justify-between"><dt>{mode === "spot" && spotSide === "SELL" ? "You sell" : "You get"} ≈</dt><dd className="font-bold text-white">{qtyPreview.toFixed(6)} {selCoin.base}</dd></div>
-                <div className="flex justify-between"><dt>Fee (0.1%)</dt><dd>{fmtUsd(feePreview)}</dd></div>
+            <div className="mt-4 rounded-xl border border-line bg-deep p-3 text-sm">
+              <p className="font-medium text-ink">Before you confirm</p>
+              <dl className="mt-2 space-y-1 text-ink2">
+                <div className="flex justify-between"><dt>Live price</dt><dd className="figure">{fmtP(selPrice)}</dd></div>
+                <div className="flex justify-between"><dt>{mode === "spot" && spotSide === "SELL" ? "You sell" : "You get"} ≈</dt><dd className="figure">{qtyPreview.toFixed(6)} {selCoin.base}</dd></div>
+                <div className="flex justify-between"><dt>Fee (0.1%)</dt><dd className="figure">{fmtUsd(feePreview)}</dd></div>
                 {mode === "futures" && (
                   <>
-                    <div className="flex justify-between"><dt>Margin locked (your money at risk)</dt><dd className="font-bold text-amber-300">{fmtUsd(marginPreview)}</dd></div>
-                    <div className="flex justify-between"><dt>Rough liquidation price</dt><dd className="font-bold text-red-300">{fmtP(futuresLiqPrice({ entryPrice: selPrice, leverage: lev, side: futSide } as PaperFuturesPosition))} <span className="font-normal text-zinc-500">(estimate)</span></dd></div>
+                    <div className="flex justify-between"><dt>Margin locked (your money at risk)</dt><dd className="figure text-warn">{fmtUsd(marginPreview)}</dd></div>
+                    <div className="flex justify-between"><dt>Rough liquidation price</dt><dd className="figure text-down">{fmtP(futuresLiqPrice({ entryPrice: selPrice, leverage: lev, side: futSide } as PaperFuturesPosition))} <span className="meta">(estimate)</span></dd></div>
                   </>
                 )}
                 {riskUsd !== null && (
                   <div className="flex justify-between">
                     <dt>This is what you&apos;d lose if the stop hits</dt>
-                    <dd className={`font-bold ${riskPct !== null && riskPct > 1 ? "text-red-300" : "text-white"}`}>{fmtUsd(riskUsd)} ({riskPct?.toFixed(2)}% of portfolio)</dd>
+                    <dd className={`figure ${riskPct !== null && riskPct > 1 ? "text-down" : ""}`}>{fmtUsd(riskUsd)} ({riskPct?.toFixed(2)}% of portfolio)</dd>
                   </div>
                 )}
                 {riskUsd === null && mode !== "spot" && spotSide !== "SELL" && (
-                  <div className="flex justify-between"><dt>No stop set</dt><dd className="font-bold text-amber-300">Whole position at risk</dd></div>
+                  <div className="flex justify-between"><dt>No stop set</dt><dd className="figure text-warn">Whole position at risk</dd></div>
                 )}
                 {mode === "spot" && spotSide === "SELL" && selHolding && (
-                  <div className="flex justify-between"><dt>Realised P&L on this sale ≈</dt><dd className={`font-bold ${qtyPreview * (selPrice - selHolding.avgCost) >= 0 ? "text-emerald-300" : "text-red-300"}`}>{fmtUsd(qtyPreview * (selPrice - selHolding.avgCost) - feePreview)}</dd></div>
+                  <div className="flex justify-between"><dt>Realised P&L on this sale ≈</dt><dd className={`figure ${qtyPreview * (selPrice - selHolding.avgCost) >= 0 ? "text-up" : "text-down"}`}>{fmtUsd(qtyPreview * (selPrice - selHolding.avgCost) - feePreview)}</dd></div>
                 )}
               </dl>
-              <p className="mt-2 text-xs text-zinc-500">
+              <p className="mt-2 text-xs text-ink3">
                 House rule: risk 1% of your portfolio per trade ({fmtUsd(onePct)}).{" "}
                 {riskPct !== null && riskPct > 1
                   ? `This trade risks ${riskPct.toFixed(2)}% — more than the rule. Consider a smaller size or a tighter stop.`
@@ -903,21 +899,21 @@ function PaperPageInner() {
               </p>
             </div>
           )}
-          {previewError && <p className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-amber-200">{previewError}</p>}
+          {previewError && (<p className="mt-3 flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-xs text-ink2"><IconAlert className="mt-0.5 shrink-0 text-warn" /><span>{previewError}</span></p>)}
 
           <button
             onClick={executeOrder}
             disabled={!canTrade}
-            className={`mt-4 w-full rounded-xl px-5 py-3 text-sm font-bold shadow-lg transition-all active:scale-[0.98] ${
+            className={`mt-4 w-full ${
               !canTrade
-                ? "cursor-not-allowed bg-zinc-800 text-zinc-500"
+                ? "btn cursor-not-allowed bg-raised text-ink3"
                 : mode === "spot"
                   ? spotSide === "BUY"
-                    ? "bg-emerald-500 text-zinc-950 shadow-emerald-500/30 hover:bg-emerald-400"
-                    : "bg-red-500 text-white shadow-red-500/30 hover:bg-red-400"
+                    ? "btn-primary w-full"
+                    : "btn-danger w-full"
                   : futSide === "LONG"
-                    ? "bg-emerald-500 text-zinc-950 shadow-emerald-500/30 hover:bg-emerald-400"
-                    : "bg-red-500 text-white shadow-red-500/30 hover:bg-red-400"
+                    ? "btn-primary w-full"
+                    : "btn-danger w-full"
             }`}
           >
             {mode === "spot"
@@ -927,7 +923,7 @@ function PaperPageInner() {
               : `Open ${futSide} ${lev}x (paper)`}
           </button>
           {mode === "futures" && (
-            <p className="mt-2 text-xs leading-relaxed text-zinc-500">
+            <p className="mt-2 text-xs leading-relaxed text-ink3">
               Paper futures are simulated: no funding fees are charged. Real perpetual futures charge a funding fee
               every 8 hours — longs pay shorts when funding is positive.
             </p>
@@ -936,18 +932,18 @@ function PaperPageInner() {
       </div>
 
       {/* Open positions */}
-      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-        <h2 className="font-bold text-white">Your open positions — live P&L</h2>
+      <div className="card mt-6">
+        <h2 className="section-title">Your open positions — live P&L</h2>
 
         {/* Spot holdings */}
-        <h3 className="mt-4 text-sm font-bold uppercase tracking-wide text-zinc-400">Spot — what you own</h3>
+        <h3 className="section-label mt-4">Spot — what you own</h3>
         {Object.keys(state.holdings).length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">Nothing held yet. Buy a coin above to start.</p>
+          <p className="mt-2 text-sm text-ink3">Nothing held yet. Buy a coin above to start.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-zinc-400">
+                <tr className="table-head">
                   <th className="py-2">Coin</th>
                   <th className="py-2">You own</th>
                   <th className="py-2">Avg cost</th>
@@ -966,13 +962,13 @@ function PaperPageInner() {
                   const key = `spot:${sym}`;
                   const edit = posEdits[key] ?? { stop: h.stop ? String(h.stop) : "", target: h.target ? String(h.target) : "" };
                   return (
-                    <tr key={sym} className="border-b border-zinc-800/60 align-top">
-                      <td className="py-2 font-bold text-white">{sym.replace("USDT", "")}</td>
-                      <td className="py-2 text-zinc-300">{h.qty.toFixed(6)}</td>
-                      <td className="py-2 text-zinc-300">{fmtUsd(h.avgCost, 2)}</td>
-                      <td className="py-2 text-zinc-300">{p ? fmtP(p) : "—"}</td>
-                      <td className="py-2 text-white">{fmtUsd(h.qty * p)}</td>
-                      <td className={`py-2 font-bold ${pnlH >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                    <tr key={sym} className="table-row">
+                      <td className="py-2 font-medium text-ink">{sym.replace("USDT", "")}</td>
+                      <td className="py-2 font-mono tabular-nums text-ink2">{h.qty.toFixed(6)}</td>
+                      <td className="py-2 font-mono tabular-nums text-ink2">{fmtUsd(h.avgCost, 2)}</td>
+                      <td className="py-2 font-mono tabular-nums text-ink2">{p ? fmtP(p) : "—"}</td>
+                      <td className="py-2 figure">{fmtUsd(h.qty * p)}</td>
+                      <td className={`py-2 font-mono font-medium tabular-nums ${pnlH >= 0 ? "text-up" : "text-down"}`}>
                         {pnlH >= 0 ? "+" : ""}{fmtUsd(pnlH)} <span className="font-normal">({fmtPct(pnlPctH)})</span>
                       </td>
                       <td className="py-2">
@@ -983,7 +979,7 @@ function PaperPageInner() {
                             inputMode="decimal"
                             value={edit.stop}
                             onChange={(e) => setPosEdits({ ...posEdits, [key]: { ...edit, stop: e.target.value } })}
-                            className="w-20 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+                            className="input h-8 w-20 px-2 py-1 text-xs font-mono tabular-nums"
                           />
                           <input
                             aria-label={`Target for ${sym}`}
@@ -991,16 +987,16 @@ function PaperPageInner() {
                             inputMode="decimal"
                             value={edit.target}
                             onChange={(e) => setPosEdits({ ...posEdits, [key]: { ...edit, target: e.target.value } })}
-                            className="w-20 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+                            className="input h-8 w-20 px-2 py-1 text-xs font-mono tabular-nums"
                           />
-                          <button onClick={() => saveLevels("spot", key, sym)} className="rounded-md border border-zinc-700 px-2 py-1 text-xs font-bold text-zinc-200 hover:bg-zinc-800">Save</button>
+                          <button onClick={() => saveLevels("spot", key, sym)} className="btn-secondary h-8 px-2 text-xs">Save</button>
                         </div>
-                        <p className="mt-1 text-[11px] text-zinc-500">
+                        <p className="meta mt-1">
                           {h.stop ? `Stop ${fmtP(h.stop)} · ` : "No stop · "}{h.target ? `Target ${fmtP(h.target)}` : "No target"}
                         </p>
                       </td>
                       <td className="py-2 text-right">
-                        <button onClick={() => closeSpot(sym)} className="rounded-lg bg-red-500/15 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-500/25">
+                        <button onClick={() => closeSpot(sym)} className="btn-danger h-8 px-3 text-xs">
                           Sell all
                         </button>
                       </td>
@@ -1013,9 +1009,9 @@ function PaperPageInner() {
         )}
 
         {/* Futures positions */}
-        <h3 className="mt-6 text-sm font-bold uppercase tracking-wide text-zinc-400">Futures (paper) — Long / Short</h3>
+        <h3 className="section-label mt-6">Futures (paper) — long / short</h3>
         {state.futures.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">
+          <p className="mt-2 text-sm text-ink3">
             No open futures positions. Switch the order form to Futures to open a paper long or short — 1x by default,
             never recommended above that.
           </p>
@@ -1023,7 +1019,7 @@ function PaperPageInner() {
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-zinc-400">
+                <tr className="table-head">
                   <th className="py-2">Coin / Side</th>
                   <th className="py-2">Entry</th>
                   <th className="py-2">Live price</th>
@@ -1043,17 +1039,17 @@ function PaperPageInner() {
                   const key = `fut:${pos.id}`;
                   const edit = posEdits[key] ?? { stop: pos.stop ? String(pos.stop) : "", target: pos.target ? String(pos.target) : "" };
                   return (
-                    <tr key={pos.id} className="border-b border-zinc-800/60 align-top">
-                      <td className="py-2 font-bold text-white">
+                    <tr key={pos.id} className="table-row">
+                      <td className="py-2 font-medium text-ink">
                         {pos.symbol.replace("USDT", "")}{" "}
-                        <span className={pos.side === "LONG" ? "text-emerald-400" : "text-red-400"}>{pos.side} {pos.leverage}x</span>
+                        <span className={pos.side === "LONG" ? "text-up" : "text-down"}>{pos.side} {pos.leverage}x</span>
                       </td>
-                      <td className="py-2 text-zinc-300">{fmtP(pos.entryPrice)}</td>
-                      <td className="py-2 text-zinc-300">{fmtP(p)}</td>
-                      <td className="py-2 text-zinc-300">{pos.qty.toFixed(6)} <span className="text-zinc-500">({fmtUsd(pos.qty * pos.entryPrice)})</span></td>
-                      <td className="py-2 text-white">{fmtUsd(pos.margin)}</td>
-                      <td className="py-2 font-bold text-red-300">{fmtP(futuresLiqPrice(pos))}</td>
-                      <td className={`py-2 font-bold ${pnlF >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                      <td className="py-2 font-mono tabular-nums text-ink2">{fmtP(pos.entryPrice)}</td>
+                      <td className="py-2 font-mono tabular-nums text-ink2">{fmtP(p)}</td>
+                      <td className="py-2 font-mono tabular-nums text-ink2">{pos.qty.toFixed(6)} <span className="text-ink3">({fmtUsd(pos.qty * pos.entryPrice)})</span></td>
+                      <td className="py-2 figure">{fmtUsd(pos.margin)}</td>
+                      <td className="py-2 font-mono font-medium tabular-nums text-down">{fmtP(futuresLiqPrice(pos))}</td>
+                      <td className={`py-2 font-mono font-medium tabular-nums ${pnlF >= 0 ? "text-up" : "text-down"}`}>
                         {pnlF >= 0 ? "+" : ""}{fmtUsd(pnlF)} <span className="font-normal">({fmtPct(pnlPctF)} of margin)</span>
                       </td>
                       <td className="py-2">
@@ -1064,7 +1060,7 @@ function PaperPageInner() {
                             inputMode="decimal"
                             value={edit.stop}
                             onChange={(e) => setPosEdits({ ...posEdits, [key]: { ...edit, stop: e.target.value } })}
-                            className="w-20 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+                            className="input h-8 w-20 px-2 py-1 text-xs font-mono tabular-nums"
                           />
                           <input
                             aria-label={`Target for ${pos.symbol} ${pos.side}`}
@@ -1072,16 +1068,16 @@ function PaperPageInner() {
                             inputMode="decimal"
                             value={edit.target}
                             onChange={(e) => setPosEdits({ ...posEdits, [key]: { ...edit, target: e.target.value } })}
-                            className="w-20 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+                            className="input h-8 w-20 px-2 py-1 text-xs font-mono tabular-nums"
                           />
-                          <button onClick={() => saveLevels("fut", key, pos.symbol, pos.id)} className="rounded-md border border-zinc-700 px-2 py-1 text-xs font-bold text-zinc-200 hover:bg-zinc-800">Save</button>
+                          <button onClick={() => saveLevels("fut", key, pos.symbol, pos.id)} className="btn-secondary h-8 px-2 text-xs">Save</button>
                         </div>
-                        <p className="mt-1 text-[11px] text-zinc-500">
+                        <p className="meta mt-1">
                           {pos.stop ? `Stop ${fmtP(pos.stop)} · ` : "No stop · "}{pos.target ? `Target ${fmtP(pos.target)}` : "No target"}
                         </p>
                       </td>
                       <td className="py-2 text-right">
-                        <button onClick={() => closeFutures(pos.id)} className="rounded-lg bg-red-500/15 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-500/25">
+                        <button onClick={() => closeFutures(pos.id)} className="btn-danger h-8 px-3 text-xs">
                           Close
                         </button>
                       </td>
@@ -1092,7 +1088,7 @@ function PaperPageInner() {
             </table>
           </div>
         )}
-        <p className="mt-2 text-xs text-zinc-500">
+        <p className="mt-2 text-xs text-ink3">
           * Liquidation price is a rough estimate (isolated margin, maintenance margin ignored — a real exchange
           liquidates earlier). Paper futures never actually liquidate here; the price is shown so you learn what it
           means. Funding fees are not charged in this simulation.
@@ -1100,28 +1096,28 @@ function PaperPageInner() {
       </div>
 
       {/* Suggestions — "Invest here" */}
-      <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5 shadow-md shadow-black/30">
+      <div className="card mt-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-bold text-white">Invest here — ideas to paper-trade</h2>
-          <button onClick={loadSuggestions} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-zinc-800">
-            Refresh ideas
+          <h2 className="section-title">Invest here — ideas to paper-trade</h2>
+          <button onClick={loadSuggestions} className="btn-secondary h-8 px-3 text-xs">
+            <IconRefresh /> Refresh ideas
           </button>
         </div>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-ink2">
           Top ideas right now, from the analyser score and Signals (4H). Paper only, untested, not financial
           advice. A top pick is the strongest signal right now, not a guarantee. One click pre-fills the order
           form — you still check the numbers and confirm. Long ideas pre-fill a spot buy; Short ideas pre-fill
           a 1x paper futures short (spot can&apos;t short).
         </p>
-        <p className="mt-2 text-xs font-bold text-amber-300">
-          PAPER ONLY · UNTESTED · Not financial advice — never a guarantee. These ideas have not been backtested.
+        <p className="mt-2 text-xs font-medium text-warn">
+          Paper only · untested · not financial advice — never a guarantee. These ideas have not been backtested.
         </p>
-        {sugLoading && <p className="mt-4 text-sm text-zinc-400">Scanning all 10 coins for setups…</p>}
-        {sugError && <p className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">{sugError}</p>}
+        {sugLoading && <p className="mt-4 text-sm text-ink3">Scanning all 10 coins for setups…</p>}
+        {sugError && (<p className="mt-4 flex items-start gap-2 rounded-xl border border-line bg-card p-3 text-sm text-ink2"><IconAlert className="mt-0.5 shrink-0 text-down" /><span>{sugError}</span></p>)}
         {!sugLoading && !sugError && topSuggestions.length === 0 && (
-          <p className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm text-zinc-400">
+          <p className="card-compact mt-4 text-sm text-ink2">
             No tradeable ideas right now — no setup scored high enough. That is normal; waiting is a position. Check
-            the watchlist ideas below, or open the <Link href="/signals" className="text-emerald-400 underline">Signals page</Link> for the full list.
+            the watchlist ideas below, or open the <Link href="/signals" className="text-accent-ink underline">Signals page</Link> for the full list.
           </p>
         )}
         {!sugLoading && topSuggestions.length > 0 && (
@@ -1129,30 +1125,30 @@ function PaperPageInner() {
             {topSuggestions.map((s) => {
               const live = prices[s.symbol] ?? s.priceAtPublish;
               return (
-                <div key={s.id} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 shadow-md shadow-black/30">
+                <div key={s.id} className="card-compact">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold text-white">{s.base} <span className="font-normal text-zinc-500">/ USDT · {s.timeframe}</span></p>
+                    <p className="font-medium text-ink">{s.base} <span className="meta">/ USDT · {s.timeframe}</span></p>
                     <span className={directionPill(s.direction)}>{s.direction}</span>
                   </div>
-                  <p className="mt-1 text-sm text-zinc-400">{STRATEGY_LABELS[s.strategy]}</p>
+                  <p className="mt-1 text-sm text-ink2">{STRATEGY_LABELS[s.strategy]}</p>
                   <div className="mt-2 flex items-end justify-between">
-                    <p className="text-2xl font-black text-emerald-300">{s.score}<span className="text-sm font-normal text-zinc-500">/100</span></p>
-                    <p className="text-xs text-zinc-500">Live {fmtP(live)}</p>
+                    <p className="font-mono text-2xl font-medium tabular-nums text-accent-ink">{s.score}<span className="meta">/100</span></p>
+                    <p className="meta">Live {fmtP(live)}</p>
                   </div>
-                  <dl className="mt-2 space-y-1 text-xs text-zinc-300">
-                    <div className="flex justify-between"><dt className="text-zinc-500">Entry zone</dt><dd className="font-bold text-white">{fmtP(s.entryLow)} – {fmtP(s.entryHigh)}</dd></div>
-                    <div className="flex justify-between"><dt className="text-zinc-500">Stop — if this hits, you&apos;re out</dt><dd className="font-bold text-red-300">{fmtP(s.stop)}</dd></div>
-                    <div className="flex justify-between"><dt className="text-zinc-500">Target 1 / Target 2</dt><dd className="font-bold text-emerald-300">{fmtP(s.target1)} ({s.target1R}R) / {fmtP(s.target2)} ({s.target2R}R)</dd></div>
-                    <div className="flex justify-between"><dt className="text-zinc-500">Suggested size (1% risk)</dt><dd className="font-bold text-white">{fmtUsd(s.positionSizeUsd)}</dd></div>
+                  <dl className="mt-2 space-y-1 text-xs text-ink2">
+                    <div className="flex justify-between"><dt className="text-ink3">Entry zone</dt><dd className="figure">{fmtP(s.entryLow)} – {fmtP(s.entryHigh)}</dd></div>
+                    <div className="flex justify-between"><dt className="text-ink3">Stop — if this hits, you&apos;re out</dt><dd className="figure text-down">{fmtP(s.stop)}</dd></div>
+                    <div className="flex justify-between"><dt className="text-ink3">Target 1 / Target 2</dt><dd className="figure text-up">{fmtP(s.target1)} ({s.target1R}R) / {fmtP(s.target2)} ({s.target2R}R)</dd></div>
+                    <div className="flex justify-between"><dt className="text-ink3">Suggested size (1% risk)</dt><dd className="figure">{fmtUsd(s.positionSizeUsd)}</dd></div>
                   </dl>
-                  <p className="mt-2 text-xs leading-relaxed text-zinc-400">{s.reasoning[0]}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-ink2">{s.reasoning[0]}</p>
                   <button
                     onClick={() => prefillFromSignal(s)}
-                    className="mt-3 w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-[0.98]"
+                    className="btn-primary mt-3 w-full"
                   >
                     Paper trade this →
                   </button>
-                  <p className="mt-1.5 text-center text-[11px] text-zinc-500">
+                  <p className="meta mt-1.5 text-center">
                     {s.direction === "Long" ? "Pre-fills a spot buy." : "Pre-fills a 1x paper futures short."} You confirm it — nothing is bought automatically.
                   </p>
                 </div>
@@ -1162,27 +1158,27 @@ function PaperPageInner() {
         )}
         {!sugLoading && otherSuggestions.length > 0 && (
           <div className="mt-5">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-zinc-400">More ideas — Short, Range &amp; Watch go to your paper watchlist</h3>
+            <h3 className="section-label">More ideas — short, range and watch go to your paper watchlist</h3>
             <div className="mt-2 space-y-2">
               {otherSuggestions.slice(0, 5).map((s) => (
-                <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 text-sm">
-                  <p className="text-zinc-200">
-                    <b className="text-white">{s.base}</b> · {STRATEGY_LABELS[s.strategy]} · score {s.score}/100 ·{" "}
-                    <span className="text-zinc-500">{s.direction === "Watch" ? "No setup yet — waiting for a trigger." : s.reasoning[0]}</span>
+                <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-deep p-3 text-sm">
+                  <p className="text-ink2">
+                    <span className="font-medium text-ink">{s.base}</span> · {STRATEGY_LABELS[s.strategy]} · score <span className="font-mono tabular-nums">{s.score}/100</span> ·{" "}
+                    <span className="text-ink3">{s.direction === "Watch" ? "No setup yet — waiting for a trigger." : s.reasoning[0]}</span>
                   </p>
                   <div className="flex items-center gap-2">
                     <span className={directionPill(s.direction)}>{s.direction}</span>
                     {s.direction === "Short" ? (
-                      <button onClick={() => prefillFromSignal(s)} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400">
+                      <button onClick={() => prefillFromSignal(s)} className="btn-primary h-8 px-3 text-xs">
                         Paper short it (1x) →
                       </button>
                     ) : isSymbolWatched(watchlist, s.symbol) ? (
-                      <button onClick={() => removeWatchlistBySymbol(s.symbol)} className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20">
-                        ✓ Watching — tap to remove
+                      <button onClick={() => removeWatchlistBySymbol(s.symbol)} className="btn-secondary h-8 px-3 text-xs">
+                        <IconCheck /> Watching — tap to remove
                       </button>
                     ) : (
-                      <button onClick={() => addToWatchlist(s)} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-zinc-800">
-                        Add to watchlist
+                      <button onClick={() => addToWatchlist(s)} className="btn-secondary h-8 px-3 text-xs">
+                        <IconEye /> Add to watchlist
                       </button>
                     )}
                   </div>
@@ -1191,18 +1187,18 @@ function PaperPageInner() {
             </div>
           </div>
         )}
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="meta mt-3">
           {sugGeneratedAt ? `Ideas generated ${sugGeneratedAt.toLocaleTimeString()} · ` : ""}Levels are computed from live
           price, ATR and swing levels — never invented. Full reasoning, scenario tree and kill-switch checks live on the{" "}
-          <Link href="/signals" className="text-emerald-400 underline">Signals page</Link>.
+          <Link href="/signals" className="text-accent-ink underline">Signals page</Link>.
         </p>
       </div>
 
       {/* Paper watchlist — always visible, so adding has immediate visible feedback */}
-      <div ref={watchlistRef} className="mt-6 scroll-mt-24 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-        <h2 className="font-bold text-white">Your watchlist <span className="text-sm font-normal text-zinc-500">— Short / Range / Watch ideas you saved, with live status</span></h2>
+      <div ref={watchlistRef} className="card mt-6 scroll-mt-24">
+        <h2 className="section-title">Your watchlist <span className="meta">— short / range / watch ideas you saved, with live status</span></h2>
         {watchlist.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">
+          <p className="mt-2 text-sm text-ink3">
             Nothing watched yet — tap “Add to watchlist” on an idea above and it will appear here with its live price
             and score. The list is saved in this browser, so it survives a reload.
           </p>
@@ -1216,18 +1212,18 @@ function PaperPageInner() {
                 livePrice,
               );
               return (
-                <div key={w.id} className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-sm">
+                <div key={w.id} className="rounded-xl border border-line bg-deep p-4 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-bold text-white">{w.base} · {w.direction} · {STRATEGY_LABELS[w.strategy]} · {w.timeframe}</p>
+                    <p className="font-medium text-ink">{w.base} · {w.direction} · {STRATEGY_LABELS[w.strategy]} · {w.timeframe}</p>
                     <div className="flex items-center gap-2">
-                      <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st.status === "Stopped out" ? "bg-red-500/15 text-red-300" : st.status === "Target hit" ? "bg-emerald-500/15 text-emerald-300" : st.status === "Invalidated" ? "bg-amber-500/15 text-amber-300" : "bg-zinc-500/15 text-zinc-300"}`}>{st.status}</span>
-                      <button onClick={() => removeWatchlist(w.id)} className="rounded-lg border border-zinc-700 px-2 py-1 text-xs font-bold text-zinc-300 hover:bg-zinc-800">Remove</button>
+                      <span className={`font-mono text-xs font-medium tabular-nums ${st.status === "Stopped out" ? "text-down" : st.status === "Target hit" ? "text-up" : st.status === "Invalidated" ? "text-warn" : "text-ink3"}`}>{st.status}</span>
+                      <button onClick={() => removeWatchlist(w.id)} className="btn-secondary h-8 px-2 text-xs">Remove</button>
                     </div>
                   </div>
-                  <p className="mt-1 text-zinc-400">
+                  <p className="mt-1 font-mono text-xs tabular-nums text-ink2">
                     Entry {w.entryMid > 0 ? `${fmtP(w.entryLow)} – ${fmtP(w.entryHigh)}` : "—"} · Stop {fmtP(w.stop)} · TP1 {w.target1 > 0 ? fmtP(w.target1) : "—"} · TP2 {w.target2 > 0 ? fmtP(w.target2) : "—"} · Live {fmtP(livePrice)}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="meta mt-1">
                     Added {new Date(w.addedAt).toLocaleString()} · score at publish {w.scoreAtPublish}/100
                     {liveScore !== undefined ? ` · score now ${liveScore}/100` : ""} · {w.note}
                   </p>
@@ -1240,16 +1236,16 @@ function PaperPageInner() {
 
       {/* Copy signals feed */}
       {follows.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5">
-          <h2 className="font-bold text-white">Copy-trading activity</h2>
-          <p className="mt-1 text-sm text-zinc-400">
+        <div className="card mt-6">
+          <h2 className="section-title">Copy-trading activity</h2>
+          <p className="mt-1 text-sm text-ink2">
             You are following {follows.length} leader(s). Trades copied from a leader appear in your trade history
             below with that leader as the source. Copy trading copies risk too.
           </p>
-          <ul className="mt-3 space-y-1 text-sm text-zinc-300">
+          <ul className="mt-3 space-y-1 text-sm text-ink2">
             {follows.map((f) => (
               <li key={f.leaderId}>
-                • {f.leaderId} — allocation {fmtUsd(f.allocation)} virtual · followed{" "}
+                • {f.leaderId} — allocation <span className="figure">{fmtUsd(f.allocation)}</span> virtual · followed{" "}
                 {new Date(f.followedAt).toLocaleDateString()}
               </li>
             ))}
@@ -1258,15 +1254,15 @@ function PaperPageInner() {
       )}
 
       {/* History */}
-      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-        <h2 className="font-bold text-white">Trade history</h2>
+      <div className="card mt-6">
+        <h2 className="section-title">Trade history</h2>
         {state.trades.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">No trades yet.</p>
+          <p className="mt-2 text-sm text-ink3">No trades yet.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
-                <tr className="border-b border-zinc-800 text-zinc-400">
+                <tr className="table-head">
                   <th className="py-2">Time</th>
                   <th className="py-2">Coin</th>
                   <th className="py-2">Side</th>
@@ -1279,25 +1275,25 @@ function PaperPageInner() {
               </thead>
               <tbody>
                 {state.trades.slice(0, 50).map((t) => (
-                  <tr key={t.id} className="border-b border-zinc-800/60">
-                    <td className="py-2 text-zinc-400">{new Date(t.time).toLocaleString()}</td>
-                    <td className="py-2 font-bold text-white">{t.symbol.replace("USDT", "")}</td>
-                    <td className={`py-2 font-bold ${t.side === "BUY" || t.side === "LONG" ? "text-emerald-400" : "text-red-400"}`}>{t.side}</td>
-                    <td className="py-2 text-zinc-300">
+                  <tr key={t.id} className="table-row">
+                    <td className="py-2 meta">{new Date(t.time).toLocaleString()}</td>
+                    <td className="py-2 font-medium text-ink">{t.symbol.replace("USDT", "")}</td>
+                    <td className={`py-2 font-mono font-medium tabular-nums ${t.side === "BUY" || t.side === "LONG" ? "text-up" : "text-down"}`}>{t.side}</td>
+                    <td className="py-2 font-mono tabular-nums text-ink2">
                       {t.kind === "futures" ? `Futures${t.leverage ? ` ${t.leverage}x` : ""}` : "Spot"}
                     </td>
-                    <td className="py-2 text-zinc-300">{t.qty.toFixed(6)}</td>
-                    <td className="py-2 text-zinc-300">{fmtUsd(t.price, 2)}</td>
-                    <td className="py-2 text-zinc-300">{fmtUsd(t.fee)}</td>
-                    <td className="py-2 text-zinc-400">{t.source === "manual" ? "Manual" : t.source}</td>
+                    <td className="py-2 font-mono tabular-nums text-ink2">{t.qty.toFixed(6)}</td>
+                    <td className="py-2 font-mono tabular-nums text-ink2">{fmtUsd(t.price, 2)}</td>
+                    <td className="py-2 font-mono tabular-nums text-ink2">{fmtUsd(t.fee)}</td>
+                    <td className="py-2 text-ink3">{t.source === "manual" ? "Manual" : t.source}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <p className="mt-4 text-xs text-zinc-500">
-          Saved in this browser only (localStorage). <Link href="/strategies" className="text-emerald-400">What is paper trading? →</Link>
+        <p className="meta mt-4">
+          Saved in this browser only (localStorage). <Link href="/strategies" className="text-accent-ink">What is paper trading? →</Link>
         </p>
       </div>
       <div className="h-8" />

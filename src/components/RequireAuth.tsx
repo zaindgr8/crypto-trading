@@ -27,31 +27,22 @@ export default function RequireAuth({ children }: { children: React.ReactNode })
 
   // Unsigned: the sign-in panel, not the tool.
   return (
-    <div className="mx-auto max-w-2xl px-4 py-14 text-center">
-      <p className="mx-auto inline-block rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-        Sign in required
-      </p>
-      <h1 className="mt-4 text-3xl font-black text-white">Sign in to use this tool</h1>
-      <p className="mx-auto mt-3 max-w-lg text-zinc-400">
+    <div className="mx-auto max-w-2xl px-6 py-14 text-center">
+      <p className="meta">Sign in required</p>
+      <h1 className="mt-4 text-3xl font-medium leading-tight text-ink">Sign in to use this tool</h1>
+      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-ink2">
         This tool sits behind Get Access. Create a free account or sign in — it takes ten
-        seconds, and everything unlocks straight away.
+        seconds, and everything opens straight away.
       </p>
       <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className="rounded-xl bg-emerald-500 px-8 py-3 text-base font-bold text-zinc-950 shadow-lg shadow-emerald-500/30 transition-all hover:-translate-y-px hover:bg-emerald-400"
-        >
+        <button type="button" onClick={() => setModalOpen(true)} className="btn-primary h-12 px-8 text-base">
           Sign in →
         </button>
-        <Link
-          href="/"
-          className="rounded-xl border border-zinc-700 bg-zinc-900 px-6 py-3 text-base font-semibold text-white transition-all hover:bg-zinc-800"
-        >
-          ← Back to the landing page
+        <Link href="/" className="btn-secondary h-12 px-6 text-base">
+          Back to the landing page
         </Link>
       </div>
-      <p className="mt-4 text-xs text-zinc-500">
+      <p className="mt-4 text-xs text-ink3">
         Real accounts — your details are stored securely with Supabase.
       </p>
       <SignInModal open={modalOpen} onClose={() => setModalOpen(false)} />

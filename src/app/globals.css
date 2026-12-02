@@ -1,15 +1,40 @@
 @import "tailwindcss";
 
+/*
+ * TradeMate design tokens — unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+ * One graphite ramp, three text roles, one accent (emerald #10B981, the real
+ * brand colour). Depth from surface steps + hairlines, never from shadows
+ * or gradients. Numbers are mono + tabular everywhere they appear.
+ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-ink: #09090b;
-  --color-card: #101013;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Graphite dark ramp */
+  --color-deep: #0f0f10;
+  --color-page: #141415;
+  --color-card: #19191b;
+  --color-raised: #232325;
+  --color-line: rgb(237 237 237 / 0.08);
+
+  /* Text roles */
+  --color-ink: #ededed;
+  --color-ink2: #a1a1a6;
+  --color-ink3: #85858b;
+
+  /* The one accent + toned semantics */
   --color-accent: #10b981;
+  --color-accent-ink: #34d399;
+  --color-up: #4cc38a;
+  --color-down: #e5484d;
+  --color-warn: #d9a648;
+
+  --ease-signature: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  --background: #09090b;
-  --foreground: #f4f4f5;
+  --background: #141415;
+  --foreground: #ededed;
 }
 
 html {
@@ -17,10 +42,7 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(900px 480px at 50% -10%, rgba(16, 185, 129, 0.12), transparent 60%),
-    var(--background);
-  background-attachment: fixed;
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -28,7 +50,7 @@ body {
 }
 
 ::selection {
-  background: rgba(16, 185, 129, 0.35);
+  background: rgb(16 185 129 / 0.3);
   color: #ffffff;
 }
 
@@ -45,14 +67,127 @@ body {
   display: none;
 }
 
+/* One entrance only: a short fade and rise for the main content. */
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-fade-up { animation: fade-up 0.5s ease both; }
+.animate-fade-up { animation: fade-up 0.4s var(--ease-signature) both; }
 
-@keyframes pulse-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+/* ------------------------------------------------------------------ */
+/* Shared chrome. Every page uses these, so the rhythm stays the same. */
+/* ------------------------------------------------------------------ */
+@layer components {
+  /* Page container: fluid, capped at 1400, page padding 24. */
+  .container-app {
+    @apply mx-auto w-full max-w-[1400px] px-6;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-card p-5;
+  }
+  .card-compact {
+    @apply rounded-xl border border-line bg-card p-4;
+  }
+
+  .page-title {
+    @apply text-3xl font-medium leading-tight text-ink;
+  }
+  .section-title {
+    @apply text-xl font-medium text-ink;
+  }
+  .section-label {
+    @apply text-sm font-medium text-ink2;
+  }
+  /* Quiet meta: counts, sources, timestamps — mono, muted, never a pill. */
+  .meta {
+    @apply font-mono text-xs text-ink3;
+  }
+  /* Figures: mono, tabular, weight 500. */
+  .figure {
+    @apply font-mono font-medium tabular-nums text-ink;
+  }
+
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors duration-150 ease-[var(--ease-signature)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-zinc-950 transition-colors duration-150 ease-[var(--ease-signature)] hover:bg-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-medium text-ink transition-colors duration-150 ease-[var(--ease-signature)] hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium text-ink2 transition-colors duration-150 ease-[var(--ease-signature)] hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-danger {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-down/15 px-4 text-sm font-medium text-down transition-colors duration-150 ease-[var(--ease-signature)] hover:bg-down/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:opacity-50;
+  }
+
+  .input {
+    @apply h-11 w-full rounded-lg border border-line bg-deep px-3 text-sm text-ink placeholder:text-ink3 transition-colors duration-150 focus:border-accent focus:outline-none;
+  }
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-ink2;
+  }
+
+  /* Segmented control: one quiet container, active = surface step + hairline. */
+  .segmented {
+    @apply flex rounded-lg border border-line bg-deep p-1;
+  }
+  .segmented-btn {
+    @apply rounded-md px-3 py-1.5 text-sm font-medium text-ink2 transition-colors duration-150 hover:text-ink;
+  }
+  .segmented-btn-active {
+    @apply rounded-md bg-raised px-3 py-1.5 text-sm font-medium text-ink ring-1 ring-line;
+  }
+
+  /* Nav link: 36 tall, quiet; active is a surface step, not a colour fill. */
+  .nav-link {
+    @apply rounded-lg px-3 py-2 text-sm font-medium text-ink2 transition-colors duration-150 hover:bg-raised hover:text-ink;
+  }
+  .nav-link-active {
+    @apply rounded-lg bg-raised px-3 py-2 text-sm font-medium text-ink ring-1 ring-line;
+  }
+
+  /* Live status: a static dot + mono text. No pulse, no pill. */
+  .live-dot {
+    @apply inline-block h-2 w-2 shrink-0 rounded-full bg-accent;
+  }
+  .live-dot-warn {
+    @apply inline-block h-2 w-2 shrink-0 rounded-full bg-warn;
+  }
+  .live-dot-down {
+    @apply inline-block h-2 w-2 shrink-0 rounded-full bg-down;
+  }
+  .live-line {
+    @apply flex items-center gap-2 font-mono text-xs text-ink2;
+  }
+
+  /* Honesty banner: plain card, hairline, text does the work. */
+  .honesty {
+    @apply rounded-2xl border border-line bg-card p-4 text-sm leading-relaxed text-ink2;
+  }
+  .honesty strong {
+    @apply font-medium text-ink;
+  }
+
+  /* A stat: label, big mono figure, change vs its comparison. */
+  .stat-label {
+    @apply text-sm text-ink3;
+  }
+  .stat-value {
+    @apply mt-1 font-mono text-3xl font-medium tabular-nums leading-none text-ink;
+  }
+  .stat-sub {
+    @apply mt-2 text-xs leading-relaxed text-ink3;
+  }
+
+  /* Table chrome: quiet header, hairline rows, mono figures. */
+  .table-head {
+    @apply border-b border-line text-left text-sm font-medium text-ink3;
+  }
+  .table-row {
+    @apply border-b border-line/60 align-top;
+  }
 }
-.animate-pulse-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
