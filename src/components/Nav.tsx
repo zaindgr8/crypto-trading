@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import GetAccessButton from "@/components/GetAccessButton";
 
 const LINKS = [
   { href: "/analyser", label: "Analyser" },
@@ -39,6 +40,7 @@ export default function Nav() {
             </Link>
           ))}
         </nav>
+        <GetAccessButton variant="nav" />
       </div>
       <div className="h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent" />
     </header>

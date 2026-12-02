@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { COINS, fetchKlines, fetchTicker, fmtPct, fmtUsd, scoreCoin } from "@/lib/crypto";
 import { useLiveTickers } from "@/lib/live";
 import LiveStats from "@/components/LiveStats";
+import GetAccessButton from "@/components/GetAccessButton";
+import { ACCESS_NOTE } from "@/lib/access";
 
 type LeaderSignal = { id: string; name: string; signal: "LONG" | "RANGE" | "WAIT"; reason: string; score: number };
 
@@ -75,13 +77,15 @@ export default function Home() {
           with $10,000 of virtual money, or follow a paper strategy. Simple, honest, and built to learn on.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Link href="/analyser" className="rounded-xl bg-emerald-500 px-6 py-3 text-base font-bold text-zinc-950 shadow-lg shadow-emerald-500/30 transition-all hover:-translate-y-px hover:bg-emerald-400">
+          <GetAccessButton variant="hero" />
+          <Link href="/analyser" className="rounded-xl border border-zinc-700 bg-zinc-900 px-6 py-3 text-base font-semibold text-white shadow-md shadow-black/40 transition-all hover:-translate-y-px hover:bg-zinc-800">
             Analyse a coin →
           </Link>
           <Link href="/paper" className="rounded-xl border border-zinc-700 bg-zinc-900 px-6 py-3 text-base font-semibold text-white shadow-md shadow-black/40 transition-all hover:-translate-y-px hover:bg-zinc-800">
             Try paper trading
           </Link>
         </div>
+        <p className="mt-3 text-sm font-medium text-emerald-300">{ACCESS_NOTE}</p>
         <p className="mt-4 text-sm text-zinc-500">
           {status === "LIVE" ? "● LIVE — Binance WebSocket stream" : status === "RECONNECTING" ? "◐ Reconnecting — REST polling every 8s" : "○ Offline — cached prices"} · Research tool, not financial advice.
         </p>
