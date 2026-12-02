@@ -14,6 +14,7 @@ import SignInModal from "@/components/SignInModal";
 const LINKS = [
   { href: "/analyser", label: "Analyser" },
   { href: "/signals", label: "Signals" },
+  { href: "/winners", label: "Winners" },
   { href: "/paper", label: "Paper Trading" },
   { href: "/copy", label: "Copy Trading" },
   { href: "/strategies", label: "Strategies" },

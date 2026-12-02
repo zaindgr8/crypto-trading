@@ -123,6 +123,10 @@ export default function LiveStats({ coins }: { coins: LiveCoinStat[] }) {
         </div>
         <div className="rounded-xl bg-zinc-950 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-400">▲ Top gainers · 24h</p>
+          <p className="mt-1 text-[11px] text-zinc-500">
+            Full board with scores + TradingView charts:{" "}
+            <Link href="/winners" className="font-bold text-emerald-300 hover:text-emerald-200">Winners →</Link>
+          </p>
           <ul className="mt-1 space-y-1 text-sm">
             {gainers.map((g) => (
               <li key={g.symbol} className="flex justify-between gap-2">
