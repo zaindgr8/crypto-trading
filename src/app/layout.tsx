@@ -6,7 +6,7 @@ import Disclaimer from "@/components/Disclaimer";
 export const metadata: Metadata = {
   title: "TradeMate — Crypto Analyser, Paper Trading & Copy Trading",
   description: "Analyse crypto with a 0-100 score, practise with $10,000 virtual money, and follow paper trading strategies. Research tool, not financial advice. No live trading.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/trademate-icon.svg" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

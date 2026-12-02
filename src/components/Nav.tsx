@@ -41,7 +41,7 @@ export default function Nav() {
     <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/85 shadow-lg shadow-black/30 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-xl font-black text-zinc-950 shadow-md shadow-emerald-500/30">T</span>
+          <img src="/trademate-icon.svg" alt="TradeMate logo" className="h-9 w-9 rounded-xl shadow-md shadow-emerald-500/30" />
           <span className="text-lg font-bold tracking-tight text-white">
             Trade<span className="text-emerald-400">Mate</span>
           </span>
