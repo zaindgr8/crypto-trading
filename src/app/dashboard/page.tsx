@@ -28,7 +28,7 @@ import {
   type PaperFuturesPosition,
   type PaperState,
 } from "@/lib/crypto";
-import { STRATEGY_LABELS, buildSignal, type Signal } from "@/lib/signals";
+import { STRATEGY_LABELS, buildSignal, evaluateStatus, loadSignalWatchlist, type Signal, type WatchlistEntry } from "@/lib/signals";
 import {
   MORE_STRATEGIES,
   leaderSignalsFromScores,
@@ -82,6 +82,9 @@ function DashboardInner() {
   const [signalAt, setSignalAt] = useState<Date | null>(null);
   const [tickers, setTickers] = useState<Record<string, { change24hPct: number; volume24h: number }>>({});
   const [suggestions, setSuggestions] = useState<Signal[]>([]);
+  // Watchlist — the SAME shared list as /paper (one key, one helper in
+  // lib/signals.ts), so adding on Paper Trading shows up here too.
+  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>([]);
   const [sugLoading, setSugLoading] = useState(true);
   const router = useRouter();
 
@@ -99,6 +102,7 @@ function DashboardInner() {
   useEffect(() => {
     setState(loadPaper());
     setFollows(loadFollows());
+    setWatchlist(loadSignalWatchlist());
     setLoaded(true);
   }, []);
 
@@ -109,6 +113,7 @@ function DashboardInner() {
   function refreshLocal() {
     setState(loadPaper());
     setFollows(loadFollows());
+    setWatchlist(loadSignalWatchlist());
     setMsg("Dashboard refreshed from this browser's saved paper data.");
   }
 
@@ -196,6 +201,10 @@ function DashboardInner() {
   const beforeToday = state.equityHistory.filter((h) => h.t < startOfToday.getTime());
   const todayBase = beforeToday.length > 0 ? beforeToday[beforeToday.length - 1].value : STARTING_CASH;
   const todayPnl = value - todayBase;
+
+  // Live score per coin, for the watchlist rows (score now vs at publish).
+  const scoreBySymbol: Record<string, number> = {};
+  for (const s of suggestions) scoreBySymbol[s.symbol] = s.score;
 
   // Tracking window: since the first paper trade (or account start).
   const firstTradeAt = state.trades.length > 0 ? state.trades[state.trades.length - 1].time : state.equityHistory[0]?.t ?? Date.now();
@@ -496,6 +505,48 @@ function DashboardInner() {
                   <p className="mt-1.5 text-center text-[11px] text-zinc-500">
                     Opens /paper pre-filled{s.direction === "Short" ? " as a 1x paper futures short" : " as a spot buy"}. You confirm it — nothing is bought automatically.
                   </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Your watchlist — the same shared list as /paper */}
+      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-black text-white">Your watchlist</h2>
+          <Link href="/paper" className="text-sm font-bold text-emerald-400 hover:underline">Manage it on Paper Trading →</Link>
+        </div>
+        <p className="mt-1 text-sm text-zinc-400">
+          Short / Range / Watch ideas you saved — live price, live score and status, re-valued live. Add one from
+          Paper Trading → Invest here.
+        </p>
+        {watchlist.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-sm text-zinc-400">
+            Nothing watched yet — tap “Add to watchlist” on an idea in Paper Trading → Invest here and it will
+            appear here too.
+          </p>
+        ) : (
+          <div className="mt-3 space-y-2">
+            {watchlist.map((w) => {
+              const livePrice = prices[w.symbol] ?? w.priceAtPublish;
+              const liveScore = scoreBySymbol[w.symbol];
+              const st = evaluateStatus(
+                { direction: w.direction, stop: w.stop, target1: w.target1, target2: w.target2, invalidation: w.stop },
+                livePrice,
+              );
+              return (
+                <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-sm">
+                  <p className="text-zinc-200">
+                    <b className="text-white">{w.base}</b> · {w.direction} · {STRATEGY_LABELS[w.strategy]} · Live {fmtP(livePrice)}
+                    {liveScore !== undefined ? (
+                      <> · Score now <b className="text-emerald-300">{liveScore}/100</b> <span className="text-zinc-500">(was {w.scoreAtPublish} at publish)</span></>
+                    ) : (
+                      <> · Score at publish {w.scoreAtPublish}/100</>
+                    )}
+                  </p>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st.status === "Stopped out" ? "bg-red-500/15 text-red-300" : st.status === "Target hit" ? "bg-emerald-500/15 text-emerald-300" : st.status === "Invalidated" ? "bg-amber-500/15 text-amber-300" : "bg-zinc-500/15 text-zinc-300"}`}>{st.status}</span>
                 </div>
               );
             })}

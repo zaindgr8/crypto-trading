@@ -21,6 +21,35 @@ import {
 export const SIGNALS_KEY = "trademate-signals-v1";
 export const SIGNAL_WATCHLIST_KEY = "trademate-signal-watchlist-v1";
 
+/**
+ * Shared watchlist storage — ONE key and ONE read/write path, used by both
+ * /paper and /dashboard. Never read/write the key directly elsewhere: use
+ * these helpers so the two pages can never drift into two separate lists.
+ * (Root-cause note, Dec 2026: the old /paper code wrote the same key, but
+ * the button gave no feedback at the tap point — see paper/page.tsx.)
+ */
+export function loadSignalWatchlist(): WatchlistEntry[] {
+  try {
+    if (typeof localStorage === "undefined") return [];
+    return JSON.parse(localStorage.getItem(SIGNAL_WATCHLIST_KEY) ?? "[]") as WatchlistEntry[];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSignalWatchlist(entries: WatchlistEntry[]): void {
+  try {
+    if (typeof localStorage === "undefined") return;
+    localStorage.setItem(SIGNAL_WATCHLIST_KEY, JSON.stringify(entries));
+  } catch {
+    // Storage full/blocked — the in-memory list still works for this visit.
+  }
+}
+
+export function isSymbolWatched(watchlist: WatchlistEntry[], symbol: string): boolean {
+  return watchlist.some((w) => w.symbol === symbol);
+}
+
 // Paper account the risk block is sized on (same as the paper portfolio).
 export const SIGNAL_ACCOUNT_USD = 10_000;
 export const SIGNAL_RISK_PCT = 0.01; // 1% default

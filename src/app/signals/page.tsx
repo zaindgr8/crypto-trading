@@ -22,10 +22,12 @@ import { fetchFunding, useLiveTickers } from "@/lib/live";
 import {
   SIGNAL_ACCOUNT_USD,
   SIGNAL_RISK_USD,
-  SIGNAL_WATCHLIST_KEY,
   STRATEGY_LABELS,
   buildSignal,
   evaluateStatus,
+  isSymbolWatched,
+  loadSignalWatchlist,
+  saveSignalWatchlist,
   timeframeLabel,
   type Signal,
   type SignalStatus,
@@ -66,14 +68,6 @@ function directionPill(d: string) {
   return `rounded-full px-2.5 py-1 text-xs font-bold ${map[d] ?? "bg-zinc-700 text-zinc-200"}`;
 }
 
-function loadWatchlist(): WatchlistEntry[] {
-  try {
-    return JSON.parse(localStorage.getItem(SIGNAL_WATCHLIST_KEY) ?? "[]") as WatchlistEntry[];
-  } catch {
-    return [];
-  }
-}
-
 function loadPaper(): PaperState {
   try {
     const raw = localStorage.getItem(PAPER_KEY);
@@ -108,7 +102,7 @@ function SignalsInner() {
   }, []);
 
   useEffect(() => {
-    setWatchlist(loadWatchlist());
+    setWatchlist(loadSignalWatchlist());
   }, []);
 
   const livePriceFor = useCallback(
@@ -207,6 +201,11 @@ function SignalsInner() {
     }
     // Short / Range / Watch: the paper portfolio is long-only, so record it on
     // the paper watchlist with its entry/stop/targets instead of a second engine.
+    // One entry per coin — no silent duplicates on repeat taps.
+    if (isSymbolWatched(watchlist, s.symbol)) {
+      setMsg(`${s.base} is already on your paper watchlist.`);
+      return;
+    }
     const entry: WatchlistEntry = {
       id: `${Date.now()}`,
       signalId: s.id,
@@ -234,14 +233,14 @@ function SignalsInner() {
     };
     const next = [entry, ...watchlist];
     setWatchlist(next);
-    localStorage.setItem(SIGNAL_WATCHLIST_KEY, JSON.stringify(next));
+    saveSignalWatchlist(next);
     setMsg(`Added ${s.base} (${s.direction} · ${STRATEGY_LABELS[s.strategy]}) to your paper watchlist with its entry, stop and targets.`);
   }
 
   function removeWatchlist(id: string) {
     const next = watchlist.filter((w) => w.id !== id);
     setWatchlist(next);
-    localStorage.setItem(SIGNAL_WATCHLIST_KEY, JSON.stringify(next));
+    saveSignalWatchlist(next);
   }
 
   // --- Filters ---

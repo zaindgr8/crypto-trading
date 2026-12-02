@@ -28,10 +28,12 @@ import {
   type PaperState,
 } from "@/lib/crypto";
 import {
-  SIGNAL_WATCHLIST_KEY,
   STRATEGY_LABELS,
   buildSignal,
   evaluateStatus,
+  isSymbolWatched,
+  loadSignalWatchlist,
+  saveSignalWatchlist,
   type Signal,
   type WatchlistEntry,
 } from "@/lib/signals";
@@ -46,14 +48,6 @@ function loadPaper(): PaperState {
     // fall through
   }
   return emptyPaper();
-}
-
-function loadWatchlist(): WatchlistEntry[] {
-  try {
-    return JSON.parse(localStorage.getItem(SIGNAL_WATCHLIST_KEY) ?? "[]") as WatchlistEntry[];
-  } catch {
-    return [];
-  }
 }
 
 function priceDigits(p: number) {
@@ -132,6 +126,10 @@ function PaperPageInner() {
   const [stopIn, setStopIn] = useState("");
   const [targetIn, setTargetIn] = useState("");
   const formRef = useRef<HTMLDivElement | null>(null);
+  // The watchlist section: scrolled into view after an add, so the tap has
+  // immediate visible feedback (previously the only confirmation rendered
+  // near the top of the page, far above the button).
+  const watchlistRef = useRef<HTMLDivElement | null>(null);
 
   // Stop / target editing on open positions: key "spot:SYMBOL" | "fut:ID"
   const [posEdits, setPosEdits] = useState<Record<string, { stop: string; target: string }>>({});
@@ -165,7 +163,7 @@ function PaperPageInner() {
     } catch {
       setFollows([]);
     }
-    setWatchlist(loadWatchlist());
+    setWatchlist(loadSignalWatchlist());
     // One-time prefill from the Dashboard "Paper trade this" button: apply
     // it to the order form, then clear it so a reload doesn't re-apply it.
     try {
@@ -301,6 +299,17 @@ function PaperPageInner() {
   const marginUsed = futuresMarginUsed(state);
   const invested = spotValue + marginUsed;
   const onePct = value * 0.01;
+
+  // Today's P&L + open positions — the same numbers as the Dashboard top strip.
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const beforeToday = state.equityHistory.filter((h) => h.t < startOfToday.getTime());
+  const todayBase = beforeToday.length > 0 ? beforeToday[beforeToday.length - 1].value : STARTING_CASH;
+  const todayPnl = value - todayBase;
+  const openPositions = Object.keys(state.holdings).length + state.futures.length;
+  // Live score per coin, for the watchlist rows (score now vs at publish).
+  const scoreBySymbol: Record<string, number> = {};
+  for (const s of suggestions) scoreBySymbol[s.symbol] = s.score;
 
   const selCoin = COINS.find((c) => c.symbol === selSymbol) ?? COINS[0];
   const selPrice = prices[selSymbol] ?? 0;
@@ -486,7 +495,21 @@ function PaperPageInner() {
     setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
+  // --- Watchlist actions ---
+  // ROOT CAUSE (verified in code, Dec 2026): the old handler DID save — same
+  // key on read and write, no wiping effect — but the tap looked dead: the
+  // button never changed state (tapping again silently added a DUPLICATE,
+  // fresh uid each time), the only confirmation was the `msg` banner rendered
+  // near the TOP of the page while the button sits at the bottom, and the
+  // watchlist section only appeared below the fold with no scroll to it.
+  // Fixed: one entry per coin, the button flips to "✓ Watching", the section
+  // is always visible, and the page scrolls to it on add.
   function addToWatchlist(s: Signal) {
+    if (isSymbolWatched(watchlist, s.symbol)) {
+      setMsg(`${s.base} is already on your paper watchlist — see it live below.`);
+      setTimeout(() => watchlistRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+      return;
+    }
     const entry: WatchlistEntry = {
       id: uid(),
       signalId: s.id,
@@ -514,14 +537,22 @@ function PaperPageInner() {
     };
     const next = [entry, ...watchlist];
     setWatchlist(next);
-    localStorage.setItem(SIGNAL_WATCHLIST_KEY, JSON.stringify(next));
+    saveSignalWatchlist(next);
     setMsg(`Added ${s.base} (${s.direction} · ${STRATEGY_LABELS[s.strategy]}) to your paper watchlist with its entry, stop and targets.`);
+    setTimeout(() => watchlistRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
   function removeWatchlist(id: string) {
     const next = watchlist.filter((w) => w.id !== id);
     setWatchlist(next);
-    localStorage.setItem(SIGNAL_WATCHLIST_KEY, JSON.stringify(next));
+    saveSignalWatchlist(next);
+  }
+
+  function removeWatchlistBySymbol(symbol: string) {
+    const next = watchlist.filter((w) => w.symbol !== symbol);
+    setWatchlist(next);
+    saveSignalWatchlist(next);
+    setMsg(`Removed ${symbol.replace("USDT", "")} from your paper watchlist.`);
   }
 
   const topSuggestions = suggestions
@@ -568,42 +599,23 @@ function PaperPageInner() {
         money, no live trading. Prove a strategy for 30+ days before risking a dollar. Paper fee: 0.1% per trade.
       </p>
 
-      {/* Honesty banner */}
-      <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-200 shadow-md shadow-black/30">
-        <p className="font-bold">PAPER / EDUCATIONAL ONLY — NOT financial advice. No real money, no API keys, no backend.</p>
-        <p className="mt-1">
-          Everything here is simulated and saved in this browser only. Suggestions are <b>UNTESTED</b> — never a
-          guarantee. Futures here are paper-only: no funding fees are charged, and the liquidation price is a rough
-          estimate. Leverage is never recommended.
-        </p>
-      </div>
-
       <p className="mt-3 text-xs">
         <span className={`rounded-full px-2.5 py-1 font-bold ${liveStatus === "LIVE" ? "bg-emerald-500/15 text-emerald-300" : liveStatus === "RECONNECTING" ? "bg-amber-500/15 text-amber-300" : "bg-red-500/15 text-red-300"}`}>
           {liveStatus === "LIVE" ? "● LIVE — prices streaming, portfolio re-values live" : liveStatus === "RECONNECTING" ? "◐ RECONNECTING — polling every 8s" : "○ OFFLINE"}
         </span>
       </p>
 
-      {/* How paper trading works */}
-      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-        <h2 className="font-bold text-white">How paper trading works</h2>
-        <ol className="mt-3 grid gap-3 text-sm text-zinc-300 sm:grid-cols-2 lg:grid-cols-4">
-          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">1. Pick a coin</b> — the chart and order form follow it. Prices are live from Binance.</li>
-          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">2. Place a paper trade</b> — Spot if you want to own the coin, Futures (paper) to long or short it. Set a stop and a target.</li>
-          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">3. Watch it live</b> — your value, P&L and equity curve update as prices move. Stops and targets auto-close the position.</li>
-          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">4. Learn, don&apos;t chase</b> — a stop is your safety net. If the stop hits, you lose only what the preview said — nothing more.</li>
-        </ol>
-      </div>
-
-      {/* Summary */}
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+      {/* Results — dashboard-style strip, first thing under the header */}
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {[
           { label: "Portfolio value (live)", value: fmtUsd(value), sub: "Cash + what you own + futures margin & P&L", tone: "text-white" },
           { label: "Cash — free to trade", value: fmtUsd(state.cash), sub: "Margin for futures is already set aside", tone: "text-white" },
           { label: "Invested", value: fmtUsd(invested), sub: `Spot ${fmtUsd(spotValue)} · Futures margin ${fmtUsd(marginUsed)}`, tone: "text-white" },
-          { label: "Margin used (futures)", value: fmtUsd(marginUsed), sub: state.futures.length === 0 ? "No open futures positions" : `${state.futures.length} open futures position(s)`, tone: "text-white" },
           { label: "Total P&L", value: `${pnl >= 0 ? "+" : ""}${fmtUsd(pnl)} (${fmtPct(pnlPct)})`, sub: `Realised ${fmtUsd(state.realisedPnl)} · started at ${fmtUsd(STARTING_CASH)}`, tone: pnl >= 0 ? "text-emerald-400" : "text-red-400" },
+          { label: "Today's P&L", value: `${todayPnl >= 0 ? "+" : ""}${fmtUsd(todayPnl)}`, sub: "Since midnight, live — resets daily", tone: todayPnl >= 0 ? "text-emerald-400" : "text-red-400" },
+          { label: "Open positions", value: String(openPositions), sub: `${Object.keys(state.holdings).length} spot · ${state.futures.length} futures`, tone: "text-white" },
           { label: "Unrealised P&L — you're up/down", value: `${unreal >= 0 ? "+" : ""}${fmtUsd(unreal)} (${fmtPct(unrealPct)})`, sub: "Open positions only — changes every second with price", tone: unreal >= 0 ? "text-emerald-400" : "text-red-400" },
+          { label: "Margin used (futures)", value: fmtUsd(marginUsed), sub: state.futures.length === 0 ? "No open futures positions" : `${state.futures.length} open futures position(s)`, tone: "text-white" },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 shadow-md shadow-black/30">
             <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{s.label}</p>
@@ -614,6 +626,29 @@ function PaperPageInner() {
       </div>
 
       {msg && <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{msg}</p>}
+
+      {/* Honesty banner */}
+      <div className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-200 shadow-md shadow-black/30">
+        <p className="font-bold">PAPER / EDUCATIONAL ONLY — NOT financial advice. No real money, no API keys, no backend.</p>
+        <p className="mt-1">
+          Everything here is simulated and saved in this browser only. Suggestions are <b>UNTESTED</b> — never a
+          guarantee. Futures here are paper-only: no funding fees are charged, and the liquidation price is a rough
+          estimate. Leverage is never recommended.
+        </p>
+      </div>
+
+      {/* How paper trading works — collapsible, now below the results */}
+      <details open className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
+        <summary className="cursor-pointer font-bold text-white">
+          How paper trading works <span className="font-normal text-zinc-500">(tap to hide / show)</span>
+        </summary>
+        <ol className="mt-3 grid gap-3 text-sm text-zinc-300 sm:grid-cols-2 lg:grid-cols-4">
+          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">1. Pick a coin</b> — the chart and order form follow it. Prices are live from Binance.</li>
+          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">2. Place a paper trade</b> — Spot if you want to own the coin, Futures (paper) to long or short it. Set a stop and a target.</li>
+          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">3. Watch it live</b> — your value, P&L and equity curve update as prices move. Stops and targets auto-close the position.</li>
+          <li className="rounded-xl bg-zinc-950 p-3"><b className="text-emerald-300">4. Learn, don&apos;t chase</b> — a stop is your safety net. If the stop hits, you lose only what the preview said — nothing more.</li>
+        </ol>
+      </details>
 
       {/* Equity curve + allocation */}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -1141,6 +1176,10 @@ function PaperPageInner() {
                       <button onClick={() => prefillFromSignal(s)} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-emerald-400">
                         Paper short it (1x) →
                       </button>
+                    ) : isSymbolWatched(watchlist, s.symbol) ? (
+                      <button onClick={() => removeWatchlistBySymbol(s.symbol)} className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20">
+                        ✓ Watching — tap to remove
+                      </button>
                     ) : (
                       <button onClick={() => addToWatchlist(s)} className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-zinc-800">
                         Add to watchlist
@@ -1159,13 +1198,19 @@ function PaperPageInner() {
         </p>
       </div>
 
-      {/* Paper watchlist */}
-      {watchlist.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
-          <h2 className="font-bold text-white">Paper watchlist <span className="text-sm font-normal text-zinc-500">— Short / Range / Watch ideas you saved, with live status</span></h2>
+      {/* Paper watchlist — always visible, so adding has immediate visible feedback */}
+      <div ref={watchlistRef} className="mt-6 scroll-mt-24 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
+        <h2 className="font-bold text-white">Your watchlist <span className="text-sm font-normal text-zinc-500">— Short / Range / Watch ideas you saved, with live status</span></h2>
+        {watchlist.length === 0 ? (
+          <p className="mt-2 text-sm text-zinc-500">
+            Nothing watched yet — tap “Add to watchlist” on an idea above and it will appear here with its live price
+            and score. The list is saved in this browser, so it survives a reload.
+          </p>
+        ) : (
           <div className="mt-3 space-y-2">
             {watchlist.map((w) => {
               const livePrice = ticks[w.symbol]?.price ?? w.priceAtPublish;
+              const liveScore = scoreBySymbol[w.symbol];
               const st = evaluateStatus(
                 { direction: w.direction, stop: w.stop, target1: w.target1, target2: w.target2, invalidation: w.stop },
                 livePrice,
@@ -1182,13 +1227,16 @@ function PaperPageInner() {
                   <p className="mt-1 text-zinc-400">
                     Entry {w.entryMid > 0 ? `${fmtP(w.entryLow)} – ${fmtP(w.entryHigh)}` : "—"} · Stop {fmtP(w.stop)} · TP1 {w.target1 > 0 ? fmtP(w.target1) : "—"} · TP2 {w.target2 > 0 ? fmtP(w.target2) : "—"} · Live {fmtP(livePrice)}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">Added {new Date(w.addedAt).toLocaleString()} · score at publish {w.scoreAtPublish}/100 · {w.note}</p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Added {new Date(w.addedAt).toLocaleString()} · score at publish {w.scoreAtPublish}/100
+                    {liveScore !== undefined ? ` · score now ${liveScore}/100` : ""} · {w.note}
+                  </p>
                 </div>
               );
             })}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Copy signals feed */}
       {follows.length > 0 && (
