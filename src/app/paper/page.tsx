@@ -141,7 +141,7 @@ export default function PaperPage() {
           { label: "Total P&L", value: `${pnl >= 0 ? "+" : ""}${fmtUsd(pnl)} (${pnlPct.toFixed(2)}%)`, tone: pnl >= 0 ? "text-emerald-400" : "text-red-400" },
           { label: "Unrealised / Realised", value: `${fmtUsd(unreal)} / ${fmtUsd(state.realisedPnl)}`, tone: "text-white" },
         ].map((s) => (
-          <div key={s.label} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+          <div key={s.label} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 shadow-md shadow-black/30">
             <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{s.label}</p>
             <p className={`mt-1 text-xl font-black ${s.tone}`}>{s.value}</p>
           </div>
@@ -151,7 +151,7 @@ export default function PaperPage() {
       {msg && <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{msg}</p>}
 
       {/* Equity chart */}
-      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
         <h2 className="font-bold text-white">Portfolio value over time</h2>
         {hist.length < 2 ? (
           <p className="mt-2 text-sm text-zinc-500">No trades yet — your chart grows as you trade. Starting value $10,000.</p>
@@ -166,7 +166,7 @@ export default function PaperPage() {
       </div>
 
       {/* Trade box */}
-      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
         <div className="flex items-center justify-between">
           <h2 className="font-bold text-white">Buy / Sell at live price</h2>
           <button onClick={reset} className="rounded-lg border border-red-500/40 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-500/10">
@@ -177,7 +177,7 @@ export default function PaperPage() {
           {COINS.map((c) => {
             const price = prices[c.symbol];
             return (
-              <div key={c.symbol} className="rounded-xl border border-zinc-800 bg-zinc-950 p-4">
+              <div key={c.symbol} className="rounded-xl border border-zinc-800 bg-zinc-950 p-4 shadow-sm shadow-black/30 transition-all hover:border-zinc-600">
                 <div className="flex items-baseline justify-between">
                   <p className="font-bold text-white">
                     {c.base} <span className="font-normal text-zinc-500">/ USDT</span>
@@ -190,12 +190,12 @@ export default function PaperPage() {
                     placeholder="Amount USDT"
                     value={amounts[c.symbol] ?? ""}
                     onChange={(e) => setAmounts({ ...amounts, [c.symbol]: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500"
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-emerald-500 focus:outline-none"
                   />
-                  <button onClick={() => trade(c.symbol, "BUY")} className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
+                  <button onClick={() => trade(c.symbol, "BUY")} className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-95">
                     Buy
                   </button>
-                  <button onClick={() => trade(c.symbol, "SELL")} className="rounded-lg bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-400">
+                  <button onClick={() => trade(c.symbol, "SELL")} className="rounded-lg bg-red-500 px-4 py-2 text-sm font-bold text-white shadow-md shadow-red-500/25 transition-all hover:bg-red-400 active:scale-95">
                     Sell
                   </button>
                 </div>
@@ -206,7 +206,7 @@ export default function PaperPage() {
       </div>
 
       {/* Holdings */}
-      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
         <h2 className="font-bold text-white">Holdings</h2>
         {Object.keys(state.holdings).length === 0 ? (
           <p className="mt-2 text-sm text-zinc-500">Nothing held yet. Buy a coin above to start.</p>
@@ -264,7 +264,7 @@ export default function PaperPage() {
       )}
 
       {/* History */}
-      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
         <h2 className="font-bold text-white">Trade history</h2>
         {state.trades.length === 0 ? (
           <p className="mt-2 text-sm text-zinc-500">No trades yet.</p>

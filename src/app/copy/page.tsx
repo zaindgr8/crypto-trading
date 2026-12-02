@@ -112,7 +112,7 @@ export default function CopyPage() {
           const following = isFollowing(l.id);
           const follow = follows.find((f) => f.leaderId === l.id);
           return (
-            <div key={l.id} className="flex flex-col rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+            <div key={l.id} className="flex flex-col rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30 transition-all hover:-translate-y-0.5 hover:border-emerald-500/40">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-bold text-white">{l.name}</h2>
@@ -139,7 +139,7 @@ export default function CopyPage() {
                   <div className="mt-3 flex gap-2">
                     <button
                       onClick={() => copySignal(l.id, l.id === "grid-funding" ? "ETHUSDT" : "BTCUSDT")}
-                      className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-bold text-zinc-950 hover:bg-emerald-400"
+                      className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-95"
                     >
                       Copy latest signal ({l.id === "grid-funding" ? "ETH" : "BTC"})
                     </button>
@@ -159,9 +159,9 @@ export default function CopyPage() {
                     placeholder="Allocation USDT"
                     value={allocs[l.id] ?? ""}
                     onChange={(e) => setAllocs({ ...allocs, [l.id]: e.target.value })}
-                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500"
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-emerald-500 focus:outline-none"
                   />
-                  <button onClick={() => toggleFollow(l.id)} className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
+                  <button onClick={() => toggleFollow(l.id)} className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-95">
                     Follow
                   </button>
                 </div>
@@ -171,7 +171,7 @@ export default function CopyPage() {
         })}
       </div>
 
-      <div className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <div className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
         <h2 className="font-bold text-white">How copy trading works here</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-zinc-400">
           <li>Pick a leader and set a virtual allocation. Nothing is deducted until you copy a signal.</li>

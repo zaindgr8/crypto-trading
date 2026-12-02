@@ -65,7 +65,7 @@ export default function StrategiesPage() {
 
       <div className="mt-8 space-y-6">
         {STRATEGIES.map((s) => (
-          <article key={s.n} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+          <article key={s.n} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30 transition-all hover:border-zinc-700">
             <div className="flex flex-wrap items-baseline gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-lg font-black text-zinc-950">{s.n}</span>
               <h2 className="text-xl font-bold text-white">{s.name}</h2>
@@ -90,7 +90,7 @@ export default function StrategiesPage() {
         ))}
       </div>
 
-      <section className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+      <section className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30 transition-all hover:border-zinc-700">
         <h2 className="text-xl font-bold text-white">What is paper trading?</h2>
         <p className="mt-3 text-sm leading-relaxed text-zinc-300">
           Paper trading is trading with virtual money on real live market data. You get $10,000 virtual USDT. Prices,
@@ -103,12 +103,12 @@ export default function StrategiesPage() {
           <li><b className="text-white">Paper → live rule:</b> only go live after a strategy is profitable in paper for 30+ days, with max drawdown under 10%, and then start with small real size.</li>
         </ul>
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href="/analyser" className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-zinc-950 hover:bg-emerald-400">Analyse a coin →</Link>
-          <Link href="/paper" className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800">Try paper trading</Link>
+          <Link href="/analyser" className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400">Analyse a coin →</Link>
+          <Link href="/paper" className="rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-zinc-800">Try paper trading</Link>
         </div>
       </section>
 
-      <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+      <section className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 shadow-md shadow-black/30 transition-all hover:border-zinc-700">
         <h2 className="text-xl font-bold text-white">What we are not leading with</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-zinc-300">
           <li><b className="text-white">Pure scalping (1m/5m):</b> highest effort, lowest assurance, fees kill it.</li>

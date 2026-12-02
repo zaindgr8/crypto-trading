@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 import ScoreBar from "@/components/ScoreBar";
+import ScoreGauge from "@/components/ScoreGauge";
 import {
   COINS,
   fetchKlines,
@@ -91,8 +92,10 @@ function AnalyserInner() {
           <button
             key={c.symbol}
             onClick={() => setSymbol(c.symbol)}
-            className={`shrink-0 rounded-xl border px-4 py-2 text-sm font-bold ${
-              symbol === c.symbol ? "border-emerald-400 bg-emerald-500/15 text-emerald-300" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600"
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-bold transition-all ${
+              symbol === c.symbol
+                ? "border-emerald-400 bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/30"
+                : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:-translate-y-px hover:border-zinc-600 hover:text-white"
             }`}
           >
             {c.base} <span className="font-normal text-zinc-500">{c.name}</span>
@@ -113,7 +116,8 @@ function AnalyserInner() {
                   : "bg-red-500/15 text-red-300"
           }`}
         >
-          {source === "live-binance" ? "● LIVE — Binance" : source === "live-coingecko" ? "● LIVE — CoinGecko fallback (Binance blocked)" : source === "cached" ? "● CACHED" : "● OFFLINE"}
+          <span className="animate-pulse-dot mr-1.5 inline-block h-2 w-2 rounded-full bg-current align-middle" />
+          {source === "live-binance" ? "LIVE — Binance" : source === "live-coingecko" ? "LIVE — CoinGecko fallback (Binance blocked)" : source === "cached" ? "CACHED" : "OFFLINE"}
         </span>
         {updatedAt && <span className="text-zinc-500">Updated {updatedAt.toLocaleTimeString()} · refreshes every 60s</span>}
         <button onClick={() => load(symbol)} className="rounded-lg border border-zinc-700 px-3 py-1 font-semibold text-zinc-200 hover:bg-zinc-800">
@@ -127,7 +131,7 @@ function AnalyserInner() {
       {ticker && breakdown && !loading && (
         <div className="animate-fade-up mt-6 grid gap-4 lg:grid-cols-3">
           {/* Score card */}
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 lg:col-span-2">
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30 shadow-lg shadow-black/40 lg:col-span-2">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-sm text-zinc-400">{coin.name} / USDT</p>
@@ -136,12 +140,7 @@ function AnalyserInner() {
                   {fmtPct(ticker.change24hPct)} in 24h · High {fmtUsd(ticker.high24h, 2)} · Low {fmtUsd(ticker.low24h, 2)}
                 </p>
               </div>
-              <div className="text-center">
-                <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-emerald-400 bg-zinc-950">
-                  <span className="text-3xl font-black text-white">{breakdown.total}</span>
-                </div>
-                <p className="mt-2 text-sm font-bold text-emerald-300">/ 100 · {verdict}</p>
-              </div>
+              <ScoreGauge score={breakdown.total} verdict={verdict} />
             </div>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -170,7 +169,7 @@ function AnalyserInner() {
 
           {/* Plan + kill-switch */}
           <div className="space-y-4">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
               <h2 className="font-bold text-white">Suggested long plan</h2>
               {breakdown.total >= 45 && risk > 0 ? (
                 <dl className="mt-3 space-y-2 text-sm">
@@ -184,12 +183,12 @@ function AnalyserInner() {
                 <p className="mt-3 text-sm text-zinc-400">No long setup right now — score is below 45 or no clean swing low. Waiting is a position.</p>
               )}
               <p className="mt-3 text-xs text-zinc-500">Swing low {fmtUsd(swingLow, 2)} · swing high {fmtUsd(swingHigh, 2)} (last 20 × 4h candles).</p>
-              <Link href="/paper" className="mt-4 block rounded-xl bg-emerald-500 px-4 py-2 text-center text-sm font-bold text-zinc-950 hover:bg-emerald-400">
+              <Link href="/paper" className="mt-4 block rounded-xl bg-emerald-500 px-4 py-2 text-center text-sm font-bold text-zinc-950 shadow-md shadow-emerald-500/25 transition-all hover:bg-emerald-400 active:scale-[0.98]">
                 Paper-trade this idea →
               </Link>
             </div>
 
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
               <h2 className="font-bold text-white">Kill-switch</h2>
               <ul className="mt-3 space-y-2 text-sm">
                 {kills.map((k) => (
@@ -201,9 +200,13 @@ function AnalyserInner() {
                   </li>
                 ))}
               </ul>
-              {blocked && (
-                <p className="mt-3 rounded-lg bg-red-500/10 p-3 text-sm font-bold text-red-300">
-                  HARD NO-TRADE — at least one kill-switch check failed. Do not trade this coin right now.
+              {blocked ? (
+                <p className="mt-3 rounded-xl border border-red-500/50 bg-red-500/15 p-3 text-sm font-bold text-red-200 shadow-md shadow-red-500/10">
+                  ⛔ HARD NO-TRADE — at least one kill-switch check failed. Do not trade this coin right now.
+                </p>
+              ) : (
+                <p className="mt-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-200">
+                  ✓ Kill-switch clear — no hard blocks right now. The score above still decides.
                 </p>
               )}
             </div>
