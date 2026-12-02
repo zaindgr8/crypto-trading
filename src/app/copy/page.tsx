@@ -1,0 +1,190 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  COINS,
+  COPY_KEY,
+  LEADERS,
+  PAPER_FEE_PCT,
+  PAPER_KEY,
+  emptyPaper,
+  fetchAllPrices,
+  fmtUsd,
+  type CopyFollow,
+  type PaperState,
+} from "@/lib/crypto";
+
+export default function CopyPage() {
+  const [follows, setFollows] = useState<CopyFollow[]>([]);
+  const [allocs, setAllocs] = useState<Record<string, string>>({ "trend-whale": "1000", "smc-sniper": "500", "grid-funding": "1000" });
+  const [prices, setPrices] = useState<Record<string, number>>({});
+  const [msg, setMsg] = useState("");
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      setFollows(JSON.parse(localStorage.getItem(COPY_KEY) ?? "[]") as CopyFollow[]);
+    } catch {
+      setFollows([]);
+    }
+    setLoaded(true);
+    fetchAllPrices().then(setPrices).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (loaded) localStorage.setItem(COPY_KEY, JSON.stringify(follows));
+  }, [follows, loaded]);
+
+  function isFollowing(id: string) {
+    return follows.some((f) => f.leaderId === id);
+  }
+
+  function toggleFollow(id: string) {
+    if (isFollowing(id)) {
+      setFollows(follows.filter((f) => f.leaderId !== id));
+      setMsg(`Unfollowed ${id}. No more signals from this leader will be copied.`);
+    } else {
+      const allocation = Number(allocs[id] ?? "");
+      if (!allocation || allocation <= 0) {
+        setMsg("Enter an allocation amount first (virtual USDT).");
+        return;
+      }
+      setFollows([...follows, { leaderId: id, allocation, followedAt: Date.now() }]);
+      setMsg(`Following ${id} with ${fmtUsd(allocation)} virtual allocation. Its signals will appear in your paper-trading activity feed when you copy a signal below.`);
+    }
+  }
+
+  // Copy a leader's current signal as a real paper trade (manual copy, one tap).
+  // Signal logic is deliberately simple and shown on the card: Trend = BTC long when
+  // the market is trending, SMC = BTC long on a sweep/reclaim, Grid = ETH range trade.
+  // This keeps copy trading honest: you see the rule, you press copy, it books a paper trade.
+  function copySignal(leaderId: string, symbol: string) {
+    const follow = follows.find((f) => f.leaderId === leaderId);
+    if (!follow) {
+      setMsg("Follow this leader first, then copy its signal.");
+      return;
+    }
+    const price = prices[symbol];
+    if (!price) {
+      setMsg("Live price not loaded yet — wait a second and try again.");
+      return;
+    }
+    const usd = Math.min(follow.allocation, 1000);
+    let paper: PaperState;
+    try {
+      paper = JSON.parse(localStorage.getItem(PAPER_KEY) ?? "") as PaperState;
+    } catch {
+      paper = emptyPaper();
+    }
+    const fee = usd * PAPER_FEE_PCT;
+    if (usd + fee > paper.cash) {
+      setMsg(`Not enough paper cash (${fmtUsd(paper.cash)}) to copy ${fmtUsd(usd)} from ${leaderId}.`);
+      return;
+    }
+    const qty = usd / price;
+    const h = paper.holdings[symbol] ?? { qty: 0, avgCost: 0 };
+    h.avgCost = (h.qty * h.avgCost + qty * price) / (h.qty + qty);
+    h.qty += qty;
+    paper.holdings[symbol] = h;
+    paper.cash -= usd + fee;
+    paper.trades.unshift({ id: `${Date.now()}`, time: Date.now(), symbol, side: "BUY", qty, price, fee, total: usd, source: leaderId });
+    localStorage.setItem(PAPER_KEY, JSON.stringify(paper));
+    setMsg(`Copied ${leaderId}: bought ${qty.toFixed(6)} ${symbol.replace("USDT", "")} at ${fmtUsd(price)} for ${fmtUsd(usd)} virtual. See it in Paper Trading → Trade history.`);
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <h1 className="text-3xl font-black text-white">Copy Trading</h1>
+      <p className="mt-1 max-w-3xl text-zinc-400">
+        Follow a paper strategy and copy its signals into your paper portfolio. These leaders are{" "}
+        <b className="text-white">simulated paper strategies, not real people</b> — their performance is derived from
+        the same live-signal rules in the Analyser, not from real trader history. We do not invent real traders or
+        real returns.
+      </p>
+      <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+        ⚠ Copy trading copies risk too. A leader can lose money in paper, and it can lose money live. Past paper
+        performance is not a guarantee of future results. Start with a small virtual allocation.
+      </p>
+      {msg && <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{msg}</p>}
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        {LEADERS.map((l) => {
+          const following = isFollowing(l.id);
+          const follow = follows.find((f) => f.leaderId === l.id);
+          return (
+            <div key={l.id} className="flex flex-col rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-white">{l.name}</h2>
+                  <p className="text-sm text-emerald-300">{l.strategy}</p>
+                </div>
+                <span className="rounded-full bg-zinc-800 px-2 py-1 text-[11px] font-bold text-zinc-300">SIMULATED · PAPER</span>
+              </div>
+              <p className="mt-3 flex-1 text-sm leading-relaxed text-zinc-400">{l.description}</p>
+              <dl className="mt-4 space-y-1.5 text-sm">
+                <div className="flex justify-between"><dt className="text-zinc-500">Timeframe</dt><dd className="font-semibold text-zinc-200">{l.timeframe}</dd></div>
+                <div className="flex justify-between"><dt className="text-zinc-500">Coins</dt><dd className="font-semibold text-zinc-200">{l.coins}</dd></div>
+                <div className="flex justify-between"><dt className="text-zinc-500">Risk</dt><dd className="font-semibold text-zinc-200">{l.risk}</dd></div>
+                <div className="flex justify-between"><dt className="text-zinc-500">Target R:R</dt><dd className="font-semibold text-zinc-200">{l.targetRR}</dd></div>
+                <div className="flex justify-between"><dt className="text-zinc-500">Win rate</dt><dd className="font-semibold text-zinc-200">{l.winRateSim}</dd></div>
+                <div className="flex justify-between"><dt className="text-zinc-500">Monthly</dt><dd className="font-semibold text-zinc-200">{l.monthlySim}</dd></div>
+              </dl>
+              <p className="mt-3 rounded-lg bg-zinc-950 p-3 text-xs leading-relaxed text-zinc-500">
+                <b className="text-zinc-300">Rule:</b> {l.rule}
+              </p>
+
+              {following && follow ? (
+                <div className="mt-4">
+                  <p className="text-sm font-semibold text-emerald-300">✓ Following — {fmtUsd(follow.allocation)} virtual allocated</p>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      onClick={() => copySignal(l.id, l.id === "grid-funding" ? "ETHUSDT" : "BTCUSDT")}
+                      className="flex-1 rounded-xl bg-emerald-500 px-3 py-2 text-sm font-bold text-zinc-950 hover:bg-emerald-400"
+                    >
+                      Copy latest signal ({l.id === "grid-funding" ? "ETH" : "BTC"})
+                    </button>
+                    <button onClick={() => toggleFollow(l.id)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-200 hover:bg-zinc-800">
+                      Unfollow
+                    </button>
+                  </div>
+                  <p className="mt-2 text-xs text-zinc-500">
+                    Copy books a paper BUY of up to $1,000 virtual from your allocation at the live price. Check it in{" "}
+                    <Link href="/paper" className="text-emerald-400">Paper Trading →</Link>
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-4 flex gap-2">
+                  <input
+                    inputMode="decimal"
+                    placeholder="Allocation USDT"
+                    value={allocs[l.id] ?? ""}
+                    onChange={(e) => setAllocs({ ...allocs, [l.id]: e.target.value })}
+                    className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500"
+                  />
+                  <button onClick={() => toggleFollow(l.id)} className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
+                    Follow
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+        <h2 className="font-bold text-white">How copy trading works here</h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-zinc-400">
+          <li>Pick a leader and set a virtual allocation. Nothing is deducted until you copy a signal.</li>
+          <li>Press “Copy latest signal” — it books a paper trade in your portfolio, labelled with the leader as its source.</li>
+          <li>That trade appears in Paper Trading → Trade history, and in the copy-trading activity box there.</li>
+          <li>Unfollow anytime. You can also trade manually in Paper Trading — the two work together.</li>
+        </ol>
+        <p className="mt-3 text-xs text-zinc-500">
+          Live copy trading with real money is not in v1. When it comes, it will use your own exchange API keys, with
+          limits you set, and never with withdraw permission.
+        </p>
+      </div>
+      <div className="h-8" />
+    </div>
+  );
+}
