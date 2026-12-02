@@ -1,10 +1,12 @@
 "use client";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 import ScoreBar from "@/components/ScoreBar";
 import ScoreGauge from "@/components/ScoreGauge";
+import Sparkline from "@/components/Sparkline";
+import LargeTradesFeed from "@/components/LargeTradesFeed";
 import {
   COINS,
   fetchKlines,
@@ -19,6 +21,7 @@ import {
   type ScoreBreakdown,
   type Ticker,
 } from "@/lib/crypto";
+import { agoLabel, fetchFunding, useLiveTickers, type FundingInfo } from "@/lib/live";
 
 function AnalyserInner() {
   const search = useSearchParams();
@@ -34,28 +37,61 @@ function AnalyserInner() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [funding, setFunding] = useState<FundingInfo | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [liveCloses, setLiveCloses] = useState<number[]>([]);
+  const prevScoreRef = useRef<number | null>(null);
+  const [scoreDelta, setScoreDelta] = useState<number | null>(null);
+
+  // Live price stream: WebSocket first, REST polling fallback.
+  const { ticks, status: liveStatus, source: liveSource } = useLiveTickers();
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     const c = search.get("coin");
     if (c && COINS.some((x) => x.symbol === c)) setSymbol(c);
   }, [search]);
 
+  // Live tick for this coin updates the displayed price instantly.
+  const liveTick = ticks[symbol];
+  const displayPrice = liveTick?.price ?? ticker?.price ?? 0;
+  const displayChange = ticker?.change24hPct ?? 0;
+
+  // Append live ticks to the sparkline (last 30 closes).
+  useEffect(() => {
+    if (!liveTick) return;
+    setLiveCloses((prev) => {
+      const next = [...prev, liveTick.price];
+      return next.slice(-30);
+    });
+  }, [liveTick?.price]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const load = useCallback(async (sym: string) => {
-    setLoading(true);
     setError("");
     try {
-      const [t, k] = await Promise.all([fetchTicker(sym), fetchKlines(sym, "4h", 200)]);
+      const [t, k, f] = await Promise.all([fetchTicker(sym), fetchKlines(sym, "4h", 200), fetchFunding(sym)]);
       setTicker(t.ticker);
       setKlines(k.klines);
+      setFunding(f);
       setSource(t.source === "live-binance" && k.source === "live-binance" ? "live-binance" : t.source === "live-coingecko" || k.source === "live-coingecko" ? "live-coingecko" : "cached");
-      const s = scoreCoin(k.klines, t.ticker);
+      const s = scoreCoin(k.klines, t.ticker, {
+        fundingRate: f.source === "live-futures" ? f.fundingRate : null,
+        fundingLive: f.source === "live-futures",
+      });
+      if (prevScoreRef.current !== null) setScoreDelta(s.breakdown.total - prevScoreRef.current);
+      prevScoreRef.current = s.breakdown.total;
       setBreakdown(s.breakdown);
       setPattern(s.pattern);
       setSwingLow(s.swingLow);
       setSwingHigh(s.swingHigh);
       setAtrPct(t.ticker.price > 0 ? (s.atrValue / t.ticker.price) * 100 : 0);
+      setLiveCloses(k.klines.slice(-30).map((x) => x.close));
       setUpdatedAt(new Date());
-    } catch (e) {
+    } catch {
       setError("Live data could not be loaded from Binance or CoinGecko. Check your connection and try again.");
       setSource("offline");
     } finally {
@@ -64,8 +100,9 @@ function AnalyserInner() {
   }, []);
 
   useEffect(() => {
+    setLoading(true);
     load(symbol);
-    const id = setInterval(() => load(symbol), 60_000);
+    const id = setInterval(() => load(symbol), 30_000); // re-score every 30s
     return () => clearInterval(id);
   }, [symbol, load]);
 
@@ -73,20 +110,19 @@ function AnalyserInner() {
   const verdict = breakdown ? verdictFor(breakdown.total) : "Hold";
   const kills = ticker ? killSwitch(ticker, coin, atrPct) : [];
   const blocked = kills.some((k) => !k.passed);
-  const up = (ticker?.change24hPct ?? 0) >= 0;
-  // Long plan from swing levels: stop below swing low, targets at 2R and 3R.
-  const entry = ticker?.price ?? 0;
+  const up = displayChange >= 0;
+  const entry = displayPrice;
   const stop = swingLow > 0 ? swingLow * 0.995 : 0;
   const risk = entry - stop;
   const target2 = entry + risk * 2;
   const target3 = entry + risk * 3;
+  const fundingLive = funding?.source === "live-futures" && funding.fundingRate !== null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="text-3xl font-black text-white">Analyser</h1>
-      <p className="mt-1 text-zinc-400">Live score from real market data. Read the reasons, not just the number.</p>
+      <p className="mt-1 text-zinc-400">Live score from real market data — re-scored every 30 seconds. Read the reasons, not just the number.</p>
 
-      {/* Coin picker */}
       <div className="no-scrollbar mt-6 flex gap-2 overflow-x-auto pb-1">
         {COINS.map((c) => (
           <button
@@ -103,25 +139,30 @@ function AnalyserInner() {
         ))}
       </div>
 
-      {/* Data source badge */}
       <div className="mt-4 flex flex-wrap items-center gap-3 text-xs">
         <span
           className={`rounded-full px-3 py-1 font-bold ${
-            source === "live-binance"
+            liveStatus === "LIVE"
               ? "bg-emerald-500/15 text-emerald-300"
-              : source === "live-coingecko"
+              : liveStatus === "RECONNECTING"
                 ? "bg-amber-500/15 text-amber-300"
-                : source === "cached"
-                  ? "bg-amber-500/15 text-amber-300"
-                  : "bg-red-500/15 text-red-300"
+                : "bg-red-500/15 text-red-300"
           }`}
         >
           <span className="animate-pulse-dot mr-1.5 inline-block h-2 w-2 rounded-full bg-current align-middle" />
-          {source === "live-binance" ? "LIVE — Binance" : source === "live-coingecko" ? "LIVE — CoinGecko fallback (Binance blocked)" : source === "cached" ? "CACHED" : "OFFLINE"}
+          {liveStatus === "LIVE"
+            ? "● LIVE — Binance WebSocket"
+            : liveStatus === "RECONNECTING"
+              ? "◐ RECONNECTING — REST polling (8s)"
+              : "○ OFFLINE — cached data"}
         </span>
-        {updatedAt && <span className="text-zinc-500">Updated {updatedAt.toLocaleTimeString()} · refreshes every 60s</span>}
+        <span className="text-zinc-500">
+          {source === "live-binance" ? "REST: Binance" : source === "live-coingecko" ? "REST: CoinGecko fallback (Binance blocked)" : source === "cached" ? "REST: cached" : "REST: offline"}
+          {liveSource === "coingecko" ? " · WS unavailable, CoinGecko fallback" : ""}
+        </span>
+        {updatedAt && <span className="text-zinc-500">Score updated {agoLabel(updatedAt.getTime(), now)} · re-scores every 30s</span>}
         <button onClick={() => load(symbol)} className="rounded-lg border border-zinc-700 px-3 py-1 font-semibold text-zinc-200 hover:bg-zinc-800">
-          Refresh
+          Refresh now
         </button>
       </div>
 
@@ -130,17 +171,29 @@ function AnalyserInner() {
 
       {ticker && breakdown && !loading && (
         <div className="animate-fade-up mt-6 grid gap-4 lg:grid-cols-3">
-          {/* Score card */}
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30 shadow-lg shadow-black/40 lg:col-span-2">
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-lg shadow-black/40 lg:col-span-2">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-sm text-zinc-400">{coin.name} / USDT</p>
-                <p className="text-4xl font-black text-white">{fmtUsd(ticker.price, ticker.price < 10 ? 4 : 2)}</p>
+                <p className="text-4xl font-black text-white">{fmtUsd(displayPrice, displayPrice < 10 ? 4 : 2)}</p>
                 <p className={`mt-1 text-sm font-bold ${up ? "text-emerald-400" : "text-red-400"}`}>
-                  {fmtPct(ticker.change24hPct)} in 24h · High {fmtUsd(ticker.high24h, 2)} · Low {fmtUsd(ticker.low24h, 2)}
+                  {fmtPct(displayChange)} in 24h · High {fmtUsd(ticker.high24h, 2)} · Low {fmtUsd(ticker.low24h, 2)}
+                </p>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Live tick {liveTick ? `· stream ${liveTick.source === "binance-ws" ? "Binance WS" : "REST"}` : "· waiting for stream…"}
+                  {scoreDelta !== null && scoreDelta !== 0 && (
+                    <span className={scoreDelta > 0 ? "text-emerald-400" : "text-red-400"}>
+                      {" "}· Score {scoreDelta > 0 ? "▲" : "▼"} {Math.abs(scoreDelta)} since last refresh
+                    </span>
+                  )}
                 </p>
               </div>
               <ScoreGauge score={breakdown.total} verdict={verdict} />
+            </div>
+
+            <div className="mt-4">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Live price — last 30 closes</p>
+              <Sparkline closes={liveCloses} height={56} />
             </div>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -150,24 +203,27 @@ function AnalyserInner() {
                 label="Volume / Flow proxy"
                 value={breakdown.flow}
                 max={20}
-                note="PROXY — volume, taker-buy volume and price/volume divergence. Not real wallet tracking."
+                note="PROXY — volume, taker-buy volume and price/volume divergence. See live large trades below — not real wallet tracking."
               />
               <ScoreBar
-                label="Funding / OI proxy"
+                label={fundingLive ? "Funding / OI — LIVE" : "Funding / OI proxy"}
                 value={breakdown.funding}
                 max={15}
-                note="PROXY — inferred from the 24h move and volume. Not a live futures feed."
+                note={
+                  fundingLive
+                    ? `LIVE — Binance Futures funding ${(funding!.fundingRate! * 100).toFixed(4)}% / 8h${funding!.openInterestUsd ? ` · OI ${fmtUsd(funding!.openInterestUsd, 0)}` : ""}.`
+                    : "PROXY — futures endpoint blocked from this connection, inferred from the 24h move and volume. Not a live futures feed."
+                }
               />
               <ScoreBar label="Volatility / Risk" value={breakdown.volatility} max={10} note={`ATR ${atrPct.toFixed(2)}% of price — lower is calmer.`} />
             </div>
 
             <p className="mt-5 rounded-xl bg-zinc-950 p-3 text-xs leading-relaxed text-zinc-500">
               How to read this: 75+ Strong Buy, 60–74 Buy, 45–59 Hold, 30–44 Avoid, under 30 Strong Avoid. The score is
-              computed from the live candles above — it changes as the market changes. It is research, not a recommendation.
+              computed from live candles and real funding where available — it changes as the market changes. It is research, not a recommendation.
             </p>
           </div>
 
-          {/* Plan + kill-switch */}
           <div className="space-y-4">
             <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 shadow-md shadow-black/30">
               <h2 className="font-bold text-white">Suggested long plan</h2>
@@ -210,17 +266,17 @@ function AnalyserInner() {
                 </p>
               )}
             </div>
+
+            <LargeTradesFeed symbol={symbol} />
           </div>
         </div>
       )}
 
-      {/* TradingView */}
       <div className="mt-6">
         <h2 className="mb-3 text-lg font-bold text-white">Chart — {coin.base}/USDT</h2>
         <TradingViewChart symbol={symbol} />
       </div>
 
-      {/* Recent candles */}
       {klines.length > 0 && (
         <div className="mt-6 overflow-x-auto rounded-2xl border border-zinc-800 bg-zinc-900/60">
           <table className="w-full min-w-[560px] text-left text-sm">

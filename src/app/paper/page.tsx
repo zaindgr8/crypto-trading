@@ -1,6 +1,7 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLiveTickers } from "@/lib/live";
 import {
   COINS,
   COPY_KEY,
@@ -8,7 +9,6 @@ import {
   PAPER_KEY,
   STARTING_CASH,
   emptyPaper,
-  fetchAllPrices,
   fmtUsd,
   portfolioValue,
   unrealisedPnl,
@@ -28,15 +28,16 @@ function loadPaper(): PaperState {
 
 export default function PaperPage() {
   const [state, setState] = useState<PaperState>(emptyPaper);
-  const [prices, setPrices] = useState<Record<string, number>>({});
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [follows, setFollows] = useState<CopyFollow[]>([]);
   const [loaded, setLoaded] = useState(false);
 
-  const refreshPrices = useCallback(() => {
-    fetchAllPrices().then(setPrices).catch(() => {});
-  }, []);
+  // Live prices: Binance WebSocket stream, REST polling fallback — portfolio
+  // re-values live, no reload needed.
+  const { ticks, status: liveStatus } = useLiveTickers();
+  const prices: Record<string, number> = {};
+  for (const [sym, t] of Object.entries(ticks)) prices[sym] = t.price;
 
   useEffect(() => {
     setState(loadPaper());
@@ -46,14 +47,26 @@ export default function PaperPage() {
       setFollows([]);
     }
     setLoaded(true);
-    refreshPrices();
-    const id = setInterval(refreshPrices, 30_000);
-    return () => clearInterval(id);
-  }, [refreshPrices]);
+  }, []);
 
   useEffect(() => {
     if (loaded) localStorage.setItem(PAPER_KEY, JSON.stringify(state));
   }, [state, loaded]);
+
+  // Live re-valuation snapshot: record portfolio value every 30s while holding.
+  useEffect(() => {
+    if (!loaded || Object.keys(state.holdings).length === 0) return;
+    const id = setInterval(() => {
+      setState((cur) => {
+        const v = portfolioValue(cur, prices);
+        const last = cur.equityHistory[cur.equityHistory.length - 1];
+        if (last && Math.abs(v - last.value) < 0.01) return cur;
+        return { ...cur, equityHistory: [...cur.equityHistory.slice(-100), { t: Date.now(), value: v }] };
+      });
+    }, 30_000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, Object.keys(state.holdings).join(",")]);
 
   const value = portfolioValue(state, prices);
   const pnl = value - STARTING_CASH;
@@ -131,6 +144,11 @@ export default function PaperPage() {
       <p className="mt-1 text-zinc-400">
         Virtual $10,000 USDT, real live prices. No real money, no live trading. Prove a strategy for 30+ days before
         risking a dollar. Paper fee: 0.1% per trade.
+      </p>
+      <p className="mt-2 text-xs">
+        <span className={`rounded-full px-2.5 py-1 font-bold ${liveStatus === "LIVE" ? "bg-emerald-500/15 text-emerald-300" : liveStatus === "RECONNECTING" ? "bg-amber-500/15 text-amber-300" : "bg-red-500/15 text-red-300"}`}>
+          {liveStatus === "LIVE" ? "● LIVE — prices streaming, portfolio re-values live" : liveStatus === "RECONNECTING" ? "◐ RECONNECTING — polling every 8s" : "○ OFFLINE"}
+        </span>
       </p>
 
       {/* Summary */}

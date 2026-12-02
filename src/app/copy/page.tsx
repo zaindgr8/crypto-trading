@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLiveTickers } from "@/lib/live";
+import { fetchKlines, fetchTicker, scoreCoin } from "@/lib/crypto";
 import {
   COINS,
   COPY_KEY,
@@ -8,7 +10,6 @@ import {
   PAPER_FEE_PCT,
   PAPER_KEY,
   emptyPaper,
-  fetchAllPrices,
   fmtUsd,
   type CopyFollow,
   type PaperState,
@@ -17,9 +18,16 @@ import {
 export default function CopyPage() {
   const [follows, setFollows] = useState<CopyFollow[]>([]);
   const [allocs, setAllocs] = useState<Record<string, string>>({ "trend-whale": "1000", "smc-sniper": "500", "grid-funding": "1000" });
-  const [prices, setPrices] = useState<Record<string, number>>({});
   const [msg, setMsg] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [signals, setSignals] = useState<Record<string, { signal: string; reason: string }>>({});
+  const [signalAt, setSignalAt] = useState<Date | null>(null);
+
+  // Live prices via WebSocket stream; leader signals re-evaluate every 30s
+  // from fresh BTC/ETH scores.
+  const { ticks, status: liveStatus } = useLiveTickers();
+  const prices: Record<string, number> = {};
+  for (const [sym, t] of Object.entries(ticks)) prices[sym] = t.price;
 
   useEffect(() => {
     try {
@@ -28,7 +36,35 @@ export default function CopyPage() {
       setFollows([]);
     }
     setLoaded(true);
-    fetchAllPrices().then(setPrices).catch(() => {});
+    let cancelled = false;
+    const evalSignals = async () => {
+      try {
+        const [btcT, btcK, ethT, ethK] = await Promise.all([
+          fetchTicker("BTCUSDT"), fetchKlines("BTCUSDT", "4h", 200),
+          fetchTicker("ETHUSDT"), fetchKlines("ETHUSDT", "4h", 200),
+        ]);
+        if (cancelled) return;
+        const btc = scoreCoin(btcK.klines, btcT.ticker);
+        const eth = scoreCoin(ethK.klines, ethT.ticker);
+        const btcLast = btcK.klines[btcK.klines.length - 1];
+        const swept = btcLast.low < btc.swingLow * 1.001 && btcLast.close > btc.swingLow;
+        setSignals({
+          "trend-whale": btc.breakdown.total >= 60
+            ? { signal: "LONG", reason: `BTC score ${btc.breakdown.total} — trend aligned` }
+            : { signal: "WAIT", reason: `BTC score ${btc.breakdown.total} — below 60` },
+          "smc-sniper": swept
+            ? { signal: "LONG", reason: "BTC swept below swing low and reclaimed it" }
+            : { signal: "WAIT", reason: "No sweep + reclaim on BTC 4h right now" },
+          "grid-funding": eth.breakdown.total >= 45 && eth.breakdown.total < 60
+            ? { signal: "RANGE", reason: `ETH score ${eth.breakdown.total} — in range, grid conditions` }
+            : { signal: "WAIT", reason: `ETH score ${eth.breakdown.total} — ${eth.breakdown.total >= 60 ? "trending, grid paused" : "too weak, grid paused"}` },
+        });
+        setSignalAt(new Date());
+      } catch { /* signals stay empty */ }
+    };
+    evalSignals();
+    const id = setInterval(evalSignals, 30_000);
+    return () => { cancelled = true; clearInterval(id); };
   }, []);
 
   useEffect(() => {
@@ -105,6 +141,12 @@ export default function CopyPage() {
         ⚠ Copy trading copies risk too. A leader can lose money in paper, and it can lose money live. Past paper
         performance is not a guarantee of future results. Start with a small virtual allocation.
       </p>
+      <p className="mt-3 text-xs">
+        <span className={`rounded-full px-2.5 py-1 font-bold ${liveStatus === "LIVE" ? "bg-emerald-500/15 text-emerald-300" : liveStatus === "RECONNECTING" ? "bg-amber-500/15 text-amber-300" : "bg-red-500/15 text-red-300"}`}>
+          {liveStatus === "LIVE" ? "● LIVE — prices streaming" : liveStatus === "RECONNECTING" ? "◐ RECONNECTING — polling every 8s" : "○ OFFLINE"}
+        </span>
+        {signalAt && <span className="ml-2 text-zinc-500">Signals re-evaluated {signalAt.toLocaleTimeString()} · every 30s</span>}
+      </p>
       {msg && <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{msg}</p>}
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
@@ -129,6 +171,14 @@ export default function CopyPage() {
                 <div className="flex justify-between"><dt className="text-zinc-500">Win rate</dt><dd className="font-semibold text-zinc-200">{l.winRateSim}</dd></div>
                 <div className="flex justify-between"><dt className="text-zinc-500">Monthly</dt><dd className="font-semibold text-zinc-200">{l.monthlySim}</dd></div>
               </dl>
+              {signals[l.id] && (
+                <p className="mt-3 rounded-xl border border-zinc-700 bg-zinc-950 p-3 text-sm">
+                  <span className={`font-bold ${signals[l.id].signal === "LONG" ? "text-emerald-400" : signals[l.id].signal === "RANGE" ? "text-amber-300" : "text-zinc-300"}`}>
+                    Live signal: {signals[l.id].signal}
+                  </span>
+                  <span className="text-zinc-400"> — {signals[l.id].reason}</span>
+                </p>
+              )}
               <p className="mt-3 rounded-lg bg-zinc-950 p-3 text-xs leading-relaxed text-zinc-500">
                 <b className="text-zinc-300">Rule:</b> {l.rule}
               </p>

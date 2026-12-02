@@ -215,7 +215,11 @@ export function verdictFor(score: number): Verdict {
   return "Strong Avoid";
 }
 
-export function scoreCoin(klines: Kline[], ticker: Ticker): { breakdown: ScoreBreakdown; pattern: string; atrValue: number; swingLow: number; swingHigh: number } {
+export function scoreCoin(
+  klines: Kline[],
+  ticker: Ticker,
+  opts?: { fundingRate?: number | null; fundingLive?: boolean },
+): { breakdown: ScoreBreakdown; pattern: string; atrValue: number; swingLow: number; swingHigh: number } {
   const closes = klines.map((k) => k.close);
   const price = ticker.price;
   const e9 = ema(closes, 9);
@@ -271,12 +275,24 @@ export function scoreCoin(klines: Kline[], ticker: Ticker): { breakdown: ScoreBr
   if (ticker.change24hPct < 0 && volRatio > 1.2) flow -= 2; // price down on rising volume
   flow = Math.max(0, Math.min(20, flow));
 
-  // Funding / OI proxy /15 — PROXY from move + volume, not a live futures feed.
+  // Funding / OI /15 — REAL Binance Futures funding when opts.fundingRate is
+  // provided (opts.fundingLive), otherwise the labelled proxy from move + volume.
   let funding = 8;
-  if (Math.abs(ticker.change24hPct) < 3) funding += 4; // calm funding, no crowded trade
-  else if (Math.abs(ticker.change24hPct) > 10) funding -= 4; // extreme move = crowded / squeeze risk
-  if (ticker.change24hPct >= 0 && ticker.change24hPct <= 5) funding += 3;
-  funding = Math.max(0, Math.min(15, funding));
+  if (opts?.fundingLive && opts.fundingRate !== null && opts.fundingRate !== undefined) {
+    const f = Math.abs(opts.fundingRate) * 100; // % per 8h
+    if (f < 0.01) funding = 13; // calm, no crowded trade
+    else if (f < 0.03) funding = 11;
+    else if (f < 0.05) funding = 8;
+    else if (f < 0.1) funding = 5; // crowded longs/shorts
+    else funding = 3; // extreme — squeeze risk
+    if (opts.fundingRate < 0 && ticker.change24hPct >= 0) funding += 2; // shorts paying, price holding = squeeze setup
+    funding = Math.max(0, Math.min(15, funding));
+  } else {
+    if (Math.abs(ticker.change24hPct) < 3) funding += 4; // calm funding, no crowded trade
+    else if (Math.abs(ticker.change24hPct) > 10) funding -= 4; // extreme move = crowded / squeeze risk
+    if (ticker.change24hPct >= 0 && ticker.change24hPct <= 5) funding += 3;
+    funding = Math.max(0, Math.min(15, funding));
+  }
 
   // Volatility / Risk /10: lower ATR% scores higher (safer).
   let volatility = 10;
