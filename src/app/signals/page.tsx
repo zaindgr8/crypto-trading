@@ -1,6 +1,7 @@
 "use client";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import RiskCalculator from "@/components/RiskCalculator";
 import ScoreGauge from "@/components/ScoreGauge";
 import ScoreBar from "@/components/ScoreBar";
 import {
@@ -326,6 +327,14 @@ function SignalsInner() {
       </div>
 
       {loading && <p className="mt-8 text-zinc-400">Scanning all 10 coins for setups…</p>}
+
+      {/* Risk calculator */}
+      <div id="risk-calculator" className="mt-6 scroll-mt-24">
+        <RiskCalculator />
+        <p className="mt-2 text-xs text-zinc-500">
+          Also explained in <Link href="/learn" className="text-emerald-400 underline">Learn §4 — Psychology &amp; Risk</Link> (position-size formula, R:R ≥ 1:2, daily 3-loss cap).
+        </p>
+      </div>
 
       {/* Top opportunities */}
       {!loading && top.length > 0 && (

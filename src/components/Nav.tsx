@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/paper", label: "Paper Trading" },
   { href: "/copy", label: "Copy Trading" },
   { href: "/strategies", label: "Strategies" },
+  { href: "/learn", label: "Learn" },
 ];
 
 export default function Nav() {
