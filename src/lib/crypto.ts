@@ -345,35 +345,102 @@ export type PaperTrade = {
   id: string;
   time: number;
   symbol: string;
-  side: "BUY" | "SELL";
+  side: "BUY" | "SELL" | "LONG" | "SHORT" | "CLOSE LONG" | "CLOSE SHORT";
   qty: number;
   price: number;
   fee: number;
-  total: number;
-  source: string; // "manual" | leader id
+  total: number; // notional USDT of the trade
+  source: string; // "manual" | leader id | "signal:…"
+  kind?: "spot" | "futures"; // absent on old entries = spot
+  leverage?: number; // futures only
+};
+
+export type PaperHolding = {
+  qty: number;
+  avgCost: number;
+  stop?: number | null; // optional stop-loss price, set from the order form
+  target?: number | null; // optional take-profit price
+};
+
+/** A paper perpetual-futures position. Simulated only: no funding fees are
+ *  charged, margin is isolated, and the liquidation price is a rough
+ *  estimate that ignores maintenance margin. */
+export type PaperFuturesPosition = {
+  id: string;
+  symbol: string;
+  side: "LONG" | "SHORT";
+  qty: number; // coin quantity (= notional / entry price)
+  entryPrice: number;
+  margin: number; // USDT locked as margin (= notional / leverage)
+  leverage: number;
+  stop: number | null;
+  target: number | null;
+  openedAt: number;
+  source: string; // "manual" | "signal:…"
 };
 
 export type PaperState = {
   cash: number;
-  holdings: Record<string, { qty: number; avgCost: number }>;
+  holdings: Record<string, PaperHolding>;
+  futures: PaperFuturesPosition[];
   trades: PaperTrade[];
   equityHistory: { t: number; value: number }[];
   realisedPnl: number;
 };
 
 export function emptyPaper(): PaperState {
-  return { cash: STARTING_CASH, holdings: {}, trades: [], equityHistory: [{ t: Date.now(), value: STARTING_CASH }], realisedPnl: 0 };
+  return { cash: STARTING_CASH, holdings: {}, futures: [], trades: [], equityHistory: [{ t: Date.now(), value: STARTING_CASH }], realisedPnl: 0 };
+}
+
+/** Load a stored paper state safely: old states (no `futures` field) and
+ *  partially-corrupt states merge onto the empty defaults instead of
+ *  crashing. Existing cash, holdings, trades and history are preserved. */
+export function normalizePaper(raw: unknown): PaperState {
+  const base = emptyPaper();
+  if (!raw || typeof raw !== "object") return base;
+  const s = raw as Partial<PaperState>;
+  return {
+    cash: typeof s.cash === "number" && Number.isFinite(s.cash) ? s.cash : base.cash,
+    holdings: s.holdings && typeof s.holdings === "object" ? s.holdings : {},
+    futures: Array.isArray(s.futures) ? s.futures : [],
+    trades: Array.isArray(s.trades) ? s.trades : [],
+    equityHistory: Array.isArray(s.equityHistory) && s.equityHistory.length > 0 ? s.equityHistory : base.equityHistory,
+    realisedPnl: typeof s.realisedPnl === "number" && Number.isFinite(s.realisedPnl) ? s.realisedPnl : 0,
+  };
+}
+
+/** Unrealised P&L of one futures position at a live price. */
+export function futuresPnl(pos: PaperFuturesPosition, price: number): number {
+  return pos.side === "LONG" ? pos.qty * (price - pos.entryPrice) : pos.qty * (pos.entryPrice - price);
+}
+
+/** Rough liquidation-price estimate (isolated margin, maintenance margin
+ *  ignored — real exchanges liquidate earlier). LONG: entry × (1 − 1/lev);
+ *  SHORT: entry × (1 + 1/lev). */
+export function futuresLiqPrice(pos: PaperFuturesPosition): number {
+  return pos.side === "LONG" ? pos.entryPrice * (1 - 1 / pos.leverage) : pos.entryPrice * (1 + 1 / pos.leverage);
+}
+
+export function futuresMarginUsed(state: PaperState): number {
+  return (state.futures ?? []).reduce((a, p) => a + p.margin, 0);
+}
+
+export function futuresUnrealised(state: PaperState, prices: Record<string, number>): number {
+  return (state.futures ?? []).reduce((a, p) => a + futuresPnl(p, prices[p.symbol] ?? p.entryPrice), 0);
 }
 
 export function portfolioValue(state: PaperState, prices: Record<string, number>): number {
   let v = state.cash;
   for (const [sym, h] of Object.entries(state.holdings)) v += h.qty * (prices[sym] ?? 0);
+  // Futures: margin locked + unrealised P&L (margin is already out of cash).
+  for (const p of state.futures ?? []) v += p.margin + futuresPnl(p, prices[p.symbol] ?? p.entryPrice);
   return v;
 }
 
 export function unrealisedPnl(state: PaperState, prices: Record<string, number>): number {
   let pnl = 0;
   for (const [sym, h] of Object.entries(state.holdings)) pnl += h.qty * ((prices[sym] ?? 0) - h.avgCost);
+  pnl += futuresUnrealised(state, prices);
   return pnl;
 }
 
