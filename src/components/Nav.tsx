@@ -1,13 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import {
-  AUTH_CHANGED_EVENT,
-  clearSession,
-  readSession,
-  type Session,
-} from "@/lib/access";
+import { useState } from "react";
+import { signOutUser, useSession } from "@/lib/access";
 import GetAccessButton from "@/components/GetAccessButton";
 import SignInModal from "@/components/SignInModal";
 
@@ -24,17 +19,10 @@ const LINKS = [
 export default function Nav() {
   const path = usePathname();
   const router = useRouter();
-  const [session, setSession] = useState<Session | null>(null);
+  const { session } = useSession();
   const [modalOpen, setModalOpen] = useState(false);
 
-  useEffect(() => {
-    const refresh = () => setSession(readSession());
-    refresh();
-    window.addEventListener(AUTH_CHANGED_EVENT, refresh);
-    return () => window.removeEventListener(AUTH_CHANGED_EVENT, refresh);
-  }, []);
-
-  // Tool links sit behind the dummy sign-in: an unsigned click opens the
+  // Tool links sit behind real sign-in: an unsigned click opens the
   // sign-in box instead of navigating. Signed-in clicks navigate as normal.
   const handleToolClick = (e: React.MouseEvent) => {
     if (!session) {
@@ -43,9 +31,8 @@ export default function Nav() {
     }
   };
 
-  const signOut = () => {
-    clearSession();
-    setSession(null);
+  const signOut = async () => {
+    await signOutUser();
     router.push("/");
   };
 

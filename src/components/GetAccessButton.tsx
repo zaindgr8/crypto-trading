@@ -1,38 +1,22 @@
 "use client";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import {
-  ACCESS_NOTE,
-  AUTH_CHANGED_EVENT,
-  DUMMY_AUTH,
-  readSession,
-  type Session,
-} from "@/lib/access";
+import { useState } from "react";
+import { ACCESS_NOTE, useSession } from "@/lib/access";
 import SignInModal from "@/components/SignInModal";
 
 /**
  * Get Access button — the single entry point for TradeMate.
  *
- * DUMMY_AUTH = true: clicking opens the dummy sign-in box. ANY details work
- * (name, email, password — non-empty only). No backend, nothing sent anywhere.
- * After sign-in the user is taken into the app (Analyser) and the button reads
- * "You're in ✓". The session is remembered in localStorage.
- *
- * When DUMMY_AUTH is replaced by real auth later, this button opens the real
- * sign-in instead — the gating around it does not change.
+ * Real Supabase Auth now: clicking opens the sign-in box (sign-in or create
+ * account). After sign-in the user is taken into the app (Analyser) and the
+ * button reads "You're in ✓". The session is a real Supabase session,
+ * followed live via useSession — no dummy session any more.
  */
 export default function GetAccessButton({ variant }: { variant: "nav" | "hero" | "text" }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [session, setSession] = useState<Session | null>(null);
+  const { session } = useSession();
   const [modalOpen, setModalOpen] = useState(false);
-
-  useEffect(() => {
-    const refresh = () => setSession(readSession());
-    refresh();
-    window.addEventListener(AUTH_CHANGED_EVENT, refresh);
-    return () => window.removeEventListener(AUTH_CHANGED_EVENT, refresh);
-  }, []);
 
   const handleClick = () => {
     if (session) {
@@ -40,11 +24,7 @@ export default function GetAccessButton({ variant }: { variant: "nav" | "hero" |
       router.push("/analyser");
       return;
     }
-    if (DUMMY_AUTH) {
-      setModalOpen(true);
-      return;
-    }
-    router.push("/login");
+    setModalOpen(true);
   };
 
   const handleSignedIn = () => {

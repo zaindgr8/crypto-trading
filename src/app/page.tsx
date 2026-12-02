@@ -5,7 +5,7 @@ import { ACCESS_NOTE } from "@/lib/access";
 // Landing page only (Zain, 2 Dec 2026): this page tells the user what they are
 // getting. NO tool functionality lives here — no live analyser, no signals
 // list, no paper portfolio, no live prices. Every tool sits behind Get Access
-// (dummy sign-in for now, any details work) on its own page.
+// (real Supabase sign-in) on its own page.
 
 const FEATURES = [
   {
@@ -82,7 +82,7 @@ export default function Home() {
           <GetAccessButton variant="hero" />
         </div>
         <p className="mt-3 text-sm font-medium text-emerald-300">{ACCESS_NOTE}</p>
-        <p className="mt-1 text-xs text-zinc-500">Demo sign-in for now — any details work. Nothing is sent anywhere.</p>
+        <p className="mt-1 text-xs text-zinc-500">Real accounts — your details are stored securely with Supabase.</p>
         <p className="mt-4 text-sm text-zinc-500">
           Research tool, not financial advice. Paper / educational only — all signals are UNTESTED until backtested.
         </p>
@@ -91,7 +91,7 @@ export default function Home() {
       <section>
         <h2 className="text-center text-2xl font-black text-white">What you&rsquo;re getting</h2>
         <p className="mx-auto mt-2 max-w-2xl text-center text-sm text-zinc-400">
-          Everything below unlocks after Get Access. Sign in with any details — it takes ten seconds.
+          Everything below unlocks after Get Access. Create a free account — it takes ten seconds.
         </p>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           {FEATURES.map((f) => (
@@ -132,7 +132,7 @@ export default function Home() {
       <section className="mt-12 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
         <h2 className="text-xl font-bold text-white">How it works</h2>
         <ol className="mt-4 grid gap-3 text-sm leading-relaxed text-zinc-300 sm:grid-cols-4">
-          <li><b className="text-white">1. Get Access.</b> Sign in with any details — free for now, real accounts coming soon.</li>
+          <li><b className="text-white">1. Get Access.</b> Create a free account — real accounts, secured by Supabase.</li>
           <li><b className="text-white">2. Analyse.</b> Pick a coin, read the score and the reasons — never just the number.</li>
           <li><b className="text-white">3. Practise.</b> Paper-trade the idea with virtual money and a 0.1% paper fee.</li>
           <li><b className="text-white">4. Decide.</b> Only go live — elsewhere, with small size — after 30+ profitable paper days.</li>
@@ -142,7 +142,7 @@ export default function Home() {
       <section className="mt-12 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 text-center">
         <h2 className="text-2xl font-black text-white">Free for now</h2>
         <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-zinc-300">
-          Every feature on this page is free while TradeMate is open. Get Access today with any details — paid plans,
+          Every feature on this page is free while TradeMate is open. Get Access today with a free account — paid plans,
           if they come, will only ever charge for what has already been proven on paper.
         </p>
         <div className="mt-5 flex justify-center">
