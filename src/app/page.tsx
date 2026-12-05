@@ -1,15 +1,30 @@
 "use client";
+import { useEffect, useState } from "react";
 import GetAccessButton from "@/components/GetAccessButton";
 import ScoreGauge from "@/components/ScoreGauge";
 import { ACCESS_NOTE } from "@/lib/access";
+import {
+  COINS,
+  fetchKlines,
+  fetchTicker,
+  type DataSource,
+  type Kline,
+  type Ticker,
+} from "@/lib/crypto";
+import { buildSignal, STRATEGY_LABELS, type Signal } from "@/lib/signals";
+import { fetchFunding } from "@/lib/live";
 
 // Landing page only (Zain, 2 Dec 2026): this page tells the user what they are
-// getting. NO tool functionality lives here — no live analyser, no signals
-// list, no paper portfolio, no live prices. Every tool sits behind Get Access
-// (real Supabase sign-in) on its own page.
+// getting. NO tool functionality lives here — no signals list, no paper
+// portfolio, no live prices. Every tool sits behind Get Access (real Supabase
+// sign-in) on its own page.
 //
-// The hero preview below is static, plausible data drawn in code — it is
-// labelled as a preview and fetches nothing live.
+// The hero preview is the one exception: it shows the live BTC 4H analyser
+// signal (the same fetchTicker + fetchKlines + buildSignal path the Signals
+// page uses), re-scored every 30s. While loading, or if the feeds are
+// unreachable, it falls back to the static preview below — the page never
+// shows a stale number as if it were live. (5 Dec 2026: the static $97,842
+// preview was badly stale against a ~$44k market, so the preview went live.)
 
 const FEATURES = [
   {
@@ -92,13 +107,13 @@ const PREVIEW_CANDLES = [
   { o: 44, c: 34, h: 30, l: 50 },
 ];
 
-function PreviewChart() {
+function PreviewChart({ candles }: { candles: { o: number; c: number; h: number; l: number }[] }) {
   return (
     <svg viewBox="0 0 560 180" className="mt-4 h-44 w-full" role="img" aria-label="Preview candlestick chart">
       {[30, 70, 110, 150].map((y) => (
         <line key={y} x1="0" x2="560" y1={y} y2={y} stroke="rgb(237 237 237 / 0.08)" strokeWidth="1" />
       ))}
-      {PREVIEW_CANDLES.map((c, i) => {
+      {candles.map((c, i) => {
         const x = 20 + i * 38;
         const up = c.c < c.o;
         const colour = up ? "#4cc38a" : "#e5484d";
@@ -120,6 +135,139 @@ function PreviewRow({ label, value, tone }: { label: string; value: string; tone
     <div className="flex items-baseline justify-between gap-2 border-t border-line/60 py-2">
       <span className="text-sm text-ink3">{label}</span>
       <span className={`figure text-sm ${tone ?? ""}`}>{value}</span>
+    </div>
+  );
+}
+
+// Map live 4H klines onto the same 30..150 y-space the static preview uses.
+function klinesToPreview(klines: Kline[]) {
+  const last = klines.slice(-14);
+  const lo = Math.min(...last.map((k) => k.low));
+  const hi = Math.max(...last.map((k) => k.high));
+  const span = hi - lo > 0 ? hi - lo : 1;
+  const y = (p: number) => 150 - ((p - lo) / span) * 120;
+  return last.map((k) => ({ o: y(k.open), c: y(k.close), h: y(k.high), l: y(k.low) }));
+}
+
+function fmtUsd(v: number, dp = 2): string {
+  return `$${v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
+}
+
+// Live hero preview with a static fallback. Fetches nothing but the public
+// BTC 4H signal — no account, no portfolio, no sign-in.
+function HeroPreviewCard() {
+  const [signal, setSignal] = useState<Signal | null>(null);
+  const [ticker, setTicker] = useState<Ticker | null>(null);
+  const [klines, setKlines] = useState<Kline[]>([]);
+  const [source, setSource] = useState<DataSource>("offline");
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const [t, k, f] = await Promise.all([
+          fetchTicker("BTCUSDT"),
+          fetchKlines("BTCUSDT", "4h", 200),
+          fetchFunding("BTCUSDT"),
+        ]);
+        if (cancelled) return;
+        const src: DataSource =
+          t.source === "live-binance" && k.source === "live-binance"
+            ? "live-binance"
+            : t.source === "live-coingecko" || k.source === "live-coingecko"
+              ? "live-coingecko"
+              : "cached";
+        const btc = COINS.find((c) => c.symbol === "BTCUSDT") ?? COINS[0];
+        const s = buildSignal(btc, t.ticker, k.klines, "4h", {
+          fundingRate: f.source === "live-futures" ? f.fundingRate : null,
+          fundingLive: f.source === "live-futures",
+          source: src,
+        });
+        setTicker(t.ticker);
+        setKlines(k.klines);
+        setSignal(s);
+        setSource(src);
+      } catch {
+        // Feeds unreachable — keep the static preview; never present a
+        // stale number as live.
+      }
+    };
+    load();
+    const id = setInterval(load, 30_000); // re-score every 30s, like the Analyser
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, []);
+
+  const live = signal !== null && ticker !== null;
+  const price = live && ticker ? ticker.price : 97842.1;
+  const change24h = live && ticker ? ticker.change24hPct : 2.4;
+  const score = live && signal ? signal.score : 72;
+  const verdict = live && signal ? signal.verdict : "Watch";
+  const entry = live && signal ? signal.entryMid : 96800;
+  const stop = live && signal ? signal.stop : 94200;
+  const target = live && signal ? signal.target2 : 102500;
+  const signalText =
+    live && signal ? `${signal.direction} — ${STRATEGY_LABELS[signal.strategy]}` : "";
+  const sourceText =
+    source === "live-binance" ? "Binance" : source === "live-coingecko" ? "CoinGecko" : "Cached";
+  const candles = live && klines.length >= 14 ? klinesToPreview(klines) : PREVIEW_CANDLES;
+  const up = change24h >= 0;
+  const noTarget = live && target <= 0;
+
+  return (
+    <div>
+      <div className="card">
+        <div className="flex items-baseline justify-between gap-2">
+          <div>
+            <p className="text-base font-medium text-ink">BTC / Bitcoin</p>
+            <p className="meta mt-1">4H · Analyser{live ? " · Live" : ""}</p>
+          </div>
+          <p className="figure text-2xl">{fmtUsd(price)}</p>
+        </div>
+        <div className="mt-4 flex items-center gap-6">
+          <ScoreGauge score={score} verdict={verdict} />
+          <div className="space-y-1 text-sm">
+            <p className="text-ink3">
+              24h{" "}
+              <span className={`font-mono tabular-nums ${up ? "text-up" : "text-down"}`}>
+                {up ? "+" : ""}
+                {change24h.toFixed(1)}%
+              </span>
+            </p>
+            {live ? (
+              <>
+                <p className="text-ink3">
+                  Signal <span className="font-medium text-ink">{signalText}</span>
+                </p>
+                <p className="text-ink3">
+                  Source <span className="font-medium text-ink">{sourceText}</span>
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-ink3">
+                  Trend <span className="font-medium text-ink">Up, above 200 SMA</span>
+                </p>
+                <p className="text-ink3">
+                  Volume <span className="font-medium text-ink">Above average</span>
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+        <PreviewChart candles={candles} />
+        <div className="mt-2">
+          <PreviewRow label="Entry" value={fmtUsd(entry, 0)} />
+          <PreviewRow label="Stop" value={fmtUsd(stop, 0)} tone="text-down" />
+          <PreviewRow label="Target" value={noTarget ? "—" : fmtUsd(target, 0)} tone={noTarget ? undefined : "text-up"} />
+          <PreviewRow label="Score" value={`${score} / 100`} />
+        </div>
+      </div>
+      <p className="meta mt-3">
+        {live ? "Live preview — BTC 4H · full Analyser after sign-in" : "Preview — the Analyser, after sign-in"}
+      </p>
     </div>
   );
 }
@@ -149,39 +297,7 @@ export default function Home() {
           </p>
         </div>
 
-        <div>
-          <div className="card">
-            <div className="flex items-baseline justify-between gap-2">
-              <div>
-                <p className="text-base font-medium text-ink">BTC / Bitcoin</p>
-                <p className="meta mt-1">4H · Analyser</p>
-              </div>
-              <p className="figure text-2xl">$97,842.10</p>
-            </div>
-            <div className="mt-4 flex items-center gap-6">
-              <ScoreGauge score={72} verdict="Watch" />
-              <div className="space-y-1 text-sm">
-                <p className="text-ink3">
-                  24h <span className="font-mono tabular-nums text-up">+2.4%</span>
-                </p>
-                <p className="text-ink3">
-                  Trend <span className="font-medium text-ink">Up, above 200 SMA</span>
-                </p>
-                <p className="text-ink3">
-                  Volume <span className="font-medium text-ink">Above average</span>
-                </p>
-              </div>
-            </div>
-            <PreviewChart />
-            <div className="mt-2">
-              <PreviewRow label="Entry" value="$96,800" />
-              <PreviewRow label="Stop" value="$94,200" tone="text-down" />
-              <PreviewRow label="Target" value="$102,500" tone="text-up" />
-              <PreviewRow label="Score" value="72 / 100" />
-            </div>
-          </div>
-          <p className="meta mt-3">Preview — the Analyser, after sign-in</p>
-        </div>
+        <HeroPreviewCard />
       </section>
 
       <div className="space-y-16 pb-16">
